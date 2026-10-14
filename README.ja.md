@@ -60,3 +60,11 @@ powershell -NoProfile -File next\tools\publish.ps1
 - next/: WPF アプリケーション（src/ がアプリ、tests/、tools/ が公開スクリプト）
 - doc/、docs/: リリースノート、変更履歴、ユーザー向けドキュメント
 - src/、run_gui.py、final_build.py、tests/: 以前の PyQt5 アプリケーション（v0.01.5、タグ `last-pyqt5-stable`）。参考用に残しています
+
+## ライセンス
+
+**個人利用は無料です。** 個人が非商用目的で使用する場合は無料です。
+
+企業・団体・依頼業務での使用、商用利用、再配布・販売、改変物の作成・公開には作者の許可が必要です。[ikseon@blinklabs.co.kr](mailto:ikseon@blinklabs.co.kr) までメールでご相談ください。ソースコードは参考のために閲覧できます。
+
+Copyright © 2026 Ikseon Jang (BlinkLabs). All rights reserved. 詳細は [LICENSE](LICENSE)(英語の原文が優先)を参照してください。
