@@ -216,6 +216,13 @@ public sealed class Win32Windows : IWindowOperations
         return SetWindowPos(hwnd, 0, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
+    /// <summary>
+    /// 항상 위 창들 가운데서도 맨 앞으로 올린다. 다른 항상 위 창이 활성화되면 그 창이 위로 올라가 오버레이가 가려지므로
+    /// 주기적으로 다시 부른다. 크기, 자리, 활성 상태는 건드리지 않는다.
+    /// </summary>
+    public static bool RaiseTopmost(nint hwnd) =>
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+
     /// <summary>마우스 커서 위치. 물리 픽셀 화면 좌표.</summary>
     public static (int X, int Y) GetCursorPosition()
     {

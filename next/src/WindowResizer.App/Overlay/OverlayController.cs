@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using WindowResizer.App.ViewModels;
 using WindowResizer.Core.Overlay;
 using WindowResizer.Core.Windowing;
@@ -22,6 +23,7 @@ public sealed class OverlayController : IDisposable
     private readonly Win32Windows _windows = new();
     private readonly Dictionary<string, OverlayButtonWindow> _buttons = new();
     private OverlayToggleWindow? _toggle;
+    private readonly DispatcherTimer _raiseTimer = new() { Interval = TimeSpan.FromMilliseconds(1000) };
     private bool _disposed;
 
     public OverlayController(MainViewModel main, ForegroundTracker tracker, Func<string, string> text)
@@ -29,6 +31,8 @@ public sealed class OverlayController : IDisposable
         _main = main;
         _tracker = tracker;
         _text = text;
+        _raiseTimer.Tick += (_, _) => RaiseAll();
+        _raiseTimer.Start();
         _main.Overlay.Changed += OnSettingsChanged;
         _main.Overlay.ButtonPreview += OnPreview;
         Reconcile();
@@ -176,8 +180,18 @@ public sealed class OverlayController : IDisposable
     }
 
 
+    /// <summary>다른 항상 위 창이나 전체 화면 앱이 위로 올라와도 보이게 보이는 창만 맨 앞으로 다시 올린다.</summary>
+    private void RaiseAll()
+    {
+        if (_disposed) return;
+        foreach (var button in _buttons.Values)
+            if (button.IsVisible) Win32Windows.RaiseTopmost(button.Handle);
+        if (_toggle is { IsVisible: true }) Win32Windows.RaiseTopmost(_toggle.Handle);
+    }
+
     public void Dispose()
     {
+        _raiseTimer.Stop();
         _disposed = true;
         _main.Overlay.Changed -= OnSettingsChanged;
         _main.Overlay.ButtonPreview -= OnPreview;
