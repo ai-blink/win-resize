@@ -4,7 +4,9 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Threading;
+using WindowResizer.App.Theming;
 using WindowResizer.App.ViewModels;
 using WindowResizer.Core.Overlay;
 using WindowResizer.Core.Profiles;
@@ -16,6 +18,10 @@ namespace WindowResizer.App.Tests;
 [TestClass]
 public sealed class MainWindowLayoutTests
 {
+    /// <summary>창 테두리(양옆 8px)와 제목 줄을 뺀 안쪽 크기.</summary>
+    private const double FrameWidth = 16;
+    private const double FrameHeight = 39;
+
     [TestMethod]
     public void Selecting_a_sidebar_item_without_a_click_changes_the_page_once() => WpfTestHost.Run(() =>
     {
@@ -56,6 +62,53 @@ public sealed class MainWindowLayoutTests
             Assert.IsTrue(main.Settings.IsThemeSystem);
         }
         finally { window.Close(); }
+    });
+
+    [TestMethod]
+    [DataRow("ko", 1024)]
+    [DataRow("en", 1024)]
+    [DataRow("ko", 0)]
+    [DataRow("en", 0)]
+    public void No_button_on_the_profiles_page_is_cut_off_in_a_narrow_window(string language, int windowWidth) => WpfTestHost.Run(() =>
+    {
+        var strings = new ResourceDictionary { Source = new Uri($"pack://application:,,,/WindowResizer.App;component/Resources/Strings.{language}.xaml") };
+        var window = new MainWindow { DataContext = NewMain() };
+        window.Resources.MergedDictionaries.Add(strings);
+        try
+        {
+            Pump();
+            var root = Lay(window, windowWidth == 0 ? window.MinWidth : windowWidth, 720);
+            var buttons = Descendants<Button>(root).Where(b => IsShown(b, root)).ToList();
+            Assert.IsGreaterThanOrEqualTo(6, buttons.Count, "이 페이지의 단추를 찾지 못했다");
+            var cut = buttons.Where(b => IsCut(b, root)).Select(b => $"{b.Content} {BoundsIn(b, root)}").ToList();
+            Assert.IsEmpty(cut, string.Join("; ", cut));
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
+    public void The_app_scale_grows_the_window_but_never_past_the_work_area() => WpfTestHost.Run(() =>
+    {
+        var work = SystemParameters.WorkArea;
+        var small = new Window { Width = work.Width / 2, Height = work.Height / 2, MinWidth = 100 };
+        var large = new Window { Width = work.Width - 10, Height = work.Height - 10 };
+        UiScale.Attach(small);
+        UiScale.Attach(large);
+        try
+        {
+            UiScale.Set(1.25);
+            Assert.AreEqual(work.Width / 2 * 1.25, small.Width, 0.01);
+            Assert.AreEqual(work.Height / 2 * 1.25, small.Height, 0.01);
+            Assert.AreEqual(125, small.MinWidth, 0.01);
+            Assert.AreEqual(work.Width, large.Width, 0.01);
+            Assert.AreEqual(work.Height, large.Height, 0.01);
+        }
+        finally
+        {
+            UiScale.Set(1.0);
+            small.Close();
+            large.Close();
+        }
     });
 
     /// <summary>화면 읽기 프로그램이나 자동화가 고르는 길(<c>SelectionItemPattern.Select</c>). 클릭 이벤트가 생기지 않는다.</summary>
@@ -102,6 +155,51 @@ public sealed class MainWindowLayoutTests
     private static IEnumerable<RadioButton> Radios(DependencyObject root) =>
         LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>()
             .SelectMany(child => (child is RadioButton radio ? [radio] : Array.Empty<RadioButton>()).Concat(Radios(child)));
+
+    private static FrameworkElement Lay(Window window, double width, double height)
+    {
+        var root = (FrameworkElement)window.Content;
+        var size = new Size(width - FrameWidth, height - FrameHeight);
+        root.Measure(size);
+        root.Arrange(new Rect(size));
+        root.UpdateLayout();
+        return root;
+    }
+
+    private static Rect BoundsIn(FrameworkElement element, Visual ancestor) =>
+        element.TransformToAncestor(ancestor).TransformBounds(new Rect(element.RenderSize));
+
+    private static bool IsShown(FrameworkElement element, DependencyObject root)
+    {
+        for (DependencyObject? at = element; at is not null && at != root; at = VisualTreeHelper.GetParent(at))
+            if (at is UIElement { Visibility: not Visibility.Visible }) return false;
+        return element.RenderSize.Width > 0;
+    }
+
+    private static bool IsCut(FrameworkElement element, FrameworkElement root)
+    {
+        for (FrameworkElement? at = element; at is not null; at = VisualTreeHelper.GetParent(at) as FrameworkElement)
+        {
+            var limit = LayoutInformation.GetLayoutClip(at)?.Bounds ?? (at == root ? new Rect(root.RenderSize) : Rect.Empty);
+            if (!limit.IsEmpty)
+            {
+                limit.Inflate(0.5, 0.5);
+                if (!limit.Contains(at == element ? new Rect(element.RenderSize) : BoundsIn(element, at))) return true;
+            }
+            if (at == root) return false;
+        }
+        return false;
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var deeper in Descendants<T>(child)) yield return deeper;
+        }
+    }
 
     /// <summary>바인딩이 예약한 일을 마저 돌린다.</summary>
     private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);

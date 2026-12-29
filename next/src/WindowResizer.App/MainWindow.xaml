@@ -160,9 +160,9 @@
                 <!-- 창과 프로필: 가로 2단 + GridSplitter (계획 4.2, 4.0 확정) -->
                 <Grid Visibility="{Binding Page, Converter={StaticResource EqualsToVisibility}, ConverterParameter={x:Static vm:AppPage.WindowsAndProfiles}}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MinWidth="360" />
+                        <ColumnDefinition Width="*" MinWidth="330" />
                         <ColumnDefinition Width="14" />
-                        <ColumnDefinition Width="*" MinWidth="360" />
+                        <ColumnDefinition Width="*" MinWidth="330" />
                     </Grid.ColumnDefinitions>
 
                     <!-- 창 목록 -->
@@ -232,15 +232,16 @@
                             </TextBlock>
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="{DynamicResource Action.Delete}" MinWidth="88" Margin="0,0,10,0"
+                            <!-- 창이 좁으면 단추가 잘리지 않고 아래 줄로 내려간다. -->
+                            <local:RightAlignedWrapPanel Gap="10">
+                                <Button Content="{DynamicResource Action.Delete}" MinWidth="88"
                                         Command="{Binding DeleteProfileCommand}"
                                         AutomationProperties.Name="{DynamicResource Action.Delete}" />
-                                <Button Content="{DynamicResource Action.OverwritePosition}" Margin="0,0,10,0"
+                                <Button Content="{DynamicResource Action.OverwritePosition}"
                                         Command="{Binding OverwritePositionCommand}"
                                         ToolTip="{DynamicResource Action.OverwritePositionHint}"
                                         AutomationProperties.Name="{DynamicResource Action.OverwritePosition}" />
-                                <Button Content="{DynamicResource Action.Edit}" MinWidth="88" Margin="0,0,10,0"
+                                <Button Content="{DynamicResource Action.Edit}" MinWidth="88"
                                         Command="{Binding EditProfileCommand}"
                                         ToolTip="{DynamicResource Action.EditHint}"
                                         AutomationProperties.Name="{DynamicResource Action.Edit}" />
@@ -248,7 +249,7 @@
                                         Command="{Binding ApplyProfileCommand}"
                                         ToolTip="{DynamicResource Action.ApplyHint}"
                                         AutomationProperties.Name="{DynamicResource Action.Apply}" />
-                            </StackPanel>
+                            </local:RightAlignedWrapPanel>
                         </Border>
                         <ListView x:Name="ProfileList" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
                                   SelectionMode="Single" AutomationProperties.Name="{DynamicResource Profiles.Header}">
