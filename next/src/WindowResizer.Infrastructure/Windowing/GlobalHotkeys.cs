@@ -4,12 +4,21 @@ using static WindowResizer.Infrastructure.Windowing.NativeMethods;
 
 namespace WindowResizer.Infrastructure.Windowing;
 
+/// <summary>등록 조율기가 쓰는 등록 창구. 시험이 실제 전역 단축키 없이 스레드 순서를 재현한다.</summary>
+internal interface IGlobalHotkeys : IDisposable
+{
+    event Action<int, HotkeyCombination>? Pressed;
+    int? Register(HotkeyCombination combination, out int errorCode);
+    bool Unregister(int id);
+}
+
 /// <summary>
 /// 전역 단축키. PyQt5 와 같이 <c>RegisterHotKey(NULL, ...)</c> 로 스레드 큐에 등록한다
-/// (<c>hotkey_manager.py</c> register_hotkey). <c>MOD_NOREPEAT</c> 는 PyQt5 도 쓰지 않아 붙이지 않는다.
+/// (<c>hotkey_manager.py</c> register_hotkey). PyQt5 와 달리 <c>MOD_NOREPEAT</c> 를 붙인다 - 누르고 있는 동안 반복해서 오면
+/// 항상 위와 자동 적용 같은 전환이 계속 뒤집힌다.
 /// <see cref="Pressed"/> 는 전용 메시지 스레드에서 불린다.
 /// </summary>
-public sealed class GlobalHotkeys : IDisposable
+public sealed class GlobalHotkeys : IGlobalHotkeys
 {
     private readonly MessageThread _thread;
     private readonly Dictionary<int, HotkeyCombination> _registered = new();
@@ -32,7 +41,7 @@ public sealed class GlobalHotkeys : IDisposable
         var (id, error) = _thread.Invoke(() =>
         {
             var candidate = _nextId++;
-            if (RegisterHotKey(0, candidate, (uint)combination.Modifiers, (uint)combination.VirtualKey))
+            if (RegisterHotKey(0, candidate, ModifierFlags(combination), (uint)combination.VirtualKey))
             {
                 _registered[candidate] = combination;
                 return (candidate, 0);
@@ -42,6 +51,9 @@ public sealed class GlobalHotkeys : IDisposable
         errorCode = error;
         return id;
     }
+
+    /// <summary><c>RegisterHotKey</c> 에 넘기는 수정키 값. 한 번 누르면 한 번만 온다.</summary>
+    internal static uint ModifierFlags(HotkeyCombination combination) => (uint)combination.Modifiers | MOD_NOREPEAT;
 
     public bool Unregister(int id) => _thread.Invoke(() =>
     {

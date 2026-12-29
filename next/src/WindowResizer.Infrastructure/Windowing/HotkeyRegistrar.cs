@@ -8,12 +8,20 @@ namespace WindowResizer.Infrastructure.Windowing;
 /// </summary>
 public sealed class HotkeyRegistrar : IHotkeyRegistrar, IDisposable
 {
-    private readonly GlobalHotkeys _hotkeys = new();
+    private readonly IGlobalHotkeys _hotkeys;
     private readonly object _gate = new();
-    private readonly Dictionary<int, HotkeyBinding> _byId = new();
 
-    public HotkeyRegistrar()
+    /// <summary>
+    /// 등록 id -> 바인딩. 고치지 않고 통째로 갈아 끼운다: 눌림(<see cref="OnPressed"/>)은 메시지 스레드에서 오는데, 등록 쪽은
+    /// <see cref="_gate"/> 를 쥔 채 그 스레드를 기다린다. 눌림 처리가 같은 잠금을 잡으면 서로 기다려 앱이 멈춘다.
+    /// </summary>
+    private volatile IReadOnlyDictionary<int, HotkeyBinding> _byId = new Dictionary<int, HotkeyBinding>();
+
+    public HotkeyRegistrar() : this(new GlobalHotkeys()) { }
+
+    internal HotkeyRegistrar(IGlobalHotkeys hotkeys)
     {
+        _hotkeys = hotkeys;
         _hotkeys.Pressed += OnPressed;
     }
 
@@ -24,13 +32,13 @@ public sealed class HotkeyRegistrar : IHotkeyRegistrar, IDisposable
         lock (_gate)
         {
             foreach (var id in _byId.Keys) _hotkeys.Unregister(id);
-            _byId.Clear();
+            _byId = new Dictionary<int, HotkeyBinding>();
 
             var results = new List<HotkeyRegistration>(bindings.Count);
             foreach (var binding in bindings)
             {
                 var id = _hotkeys.Register(binding.Combination, out var error);
-                if (id is { } registered) _byId[registered] = binding;
+                if (id is { } registered) _byId = new Dictionary<int, HotkeyBinding>(_byId) { [registered] = binding };
                 results.Add(new HotkeyRegistration(binding, id is not null, error));
             }
             return results;
@@ -50,9 +58,7 @@ public sealed class HotkeyRegistrar : IHotkeyRegistrar, IDisposable
 
     private void OnPressed(int id, HotkeyCombination _)
     {
-        HotkeyBinding? binding;
-        lock (_gate) binding = _byId.GetValueOrDefault(id);
-        if (binding is not null) Activated?.Invoke(binding);
+        if (_byId.TryGetValue(id, out var binding)) Activated?.Invoke(binding);
     }
 
     public void Dispose()

@@ -217,6 +217,8 @@ internal static class NativeMethods
 
     // --- 단축키 ---------------------------------------------------------------
 
+    public const uint MOD_NOREPEAT = 0x4000;
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool RegisterHotKey(nint hwnd, int id, uint modifiers, uint virtualKey);
