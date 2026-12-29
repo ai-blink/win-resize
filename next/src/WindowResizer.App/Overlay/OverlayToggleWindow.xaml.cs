@@ -51,6 +51,9 @@ public partial class OverlayToggleWindow : Window
 
     public nint Handle { get; private set; }
 
+    /// <summary>메뉴가 열려 있거나 끌고 있다.</summary>
+    public bool IsBusy => Surface.ContextMenu.IsOpen || IsMouseCaptured;
+
     /// <summary>활성화 방지 스타일이 실제로 걸렸는가.</summary>
     public bool IsNoActivate { get; private set; }
 

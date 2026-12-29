@@ -24,6 +24,7 @@ public sealed class OverlayController : IDisposable
     private readonly Dictionary<string, OverlayButtonWindow> _buttons = new();
     private OverlayToggleWindow? _toggle;
     private readonly DispatcherTimer _raiseTimer = new() { Interval = TimeSpan.FromMilliseconds(1000) };
+    private readonly OverlayRaisePolicy _raisePolicy = new();
     private bool _disposed;
 
     public OverlayController(MainViewModel main, ForegroundTracker tracker, Func<string, string> text)
@@ -180,13 +181,26 @@ public sealed class OverlayController : IDisposable
     }
 
 
-    /// <summary>다른 항상 위 창이나 전체 화면 앱이 위로 올라와도 보이게 보이는 창만 맨 앞으로 다시 올린다.</summary>
+    /// <summary>
+    /// 다른 항상 위 창이나 전체 화면 앱에 가려진 버튼과 스위치만 맨 앞으로 다시 올린다. 메뉴를 열었거나, 끌고 있거나, 화면에서
+    /// 창을 고르는 동안은 쉰다. 화면 키보드에는 양보한다(<see cref="OverlayRaisePolicy"/>).
+    /// </summary>
     private void RaiseAll()
     {
         if (_disposed) return;
-        foreach (var button in _buttons.Values)
-            if (button.IsVisible) Win32Windows.RaiseTopmost(button.Handle);
-        if (_toggle is { IsVisible: true }) Win32Windows.RaiseTopmost(_toggle.Handle);
+        var handles = _buttons.Values.Where(b => b.IsVisible).Select(b => b.Handle).ToList();
+        if (_toggle is { IsVisible: true }) handles.Add(_toggle.Handle);
+        if (handles.Count == 0) return;
+        if (_buttons.Values.Any(b => b.IsBusy) || _toggle is { IsBusy: true } ||
+            System.Windows.Application.Current.Windows.OfType<WindowScreenPicker>().Any()) return;
+
+        var order = Win32Windows.TopmostWindowsInOrder();
+        foreach (var handle in handles)
+        {
+            if (_windows.GetRect(handle) is not { } rect) continue;
+            var above = order.TakeWhile(w => w.Handle != handle).Where(w => !w.IsOwn).Select(w => new CoveringWindow(w.Rect, w.Yields));
+            if (_raisePolicy.ShouldRaise(handle, rect, above)) Win32Windows.RaiseTopmost(handle);
+        }
     }
 
     public void Dispose()

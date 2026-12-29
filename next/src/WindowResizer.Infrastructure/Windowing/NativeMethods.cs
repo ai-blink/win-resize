@@ -164,6 +164,12 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool PostMessageW(nint hwnd, uint message, nint wParam, nint lParam);
 
+    public const long WS_EX_TRANSPARENT = 0x00000020;
+    public const int DWMWA_CLOAKED = 14;
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out int value, int size);
+
     public const uint GA_ROOT = 2;
 
     [DllImport("user32.dll")]

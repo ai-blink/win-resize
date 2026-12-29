@@ -3,7 +3,7 @@ namespace WindowResizer.Core.Overlay;
 public enum GestureRelease
 {
     None,
-    /// <summary>움직임이 문턱보다 작았다. 클릭 모드면 발동한다.</summary>
+    /// <summary>움직임이 문턱보다 작았다. 발동한다.</summary>
     Click,
     /// <summary>드래그로 옮겼다. 자리를 저장할 때다.</summary>
     DragEnded,
@@ -16,6 +16,8 @@ public enum GestureRelease
 /// - 누른 뒤 맨해튼 거리 5px 미만으로 움직였으면 클릭, 그 이상이면 드래그다. 잠겨 있으면 드래그하지 않는다.
 /// - 드웰은 들어오면 차기 시작하고, 나가면 취소되며 다시 장전된다. 한 번 머무름에 한 번만 발동한다.
 /// - 누르면(배치하려는 것이므로) 드웰을 멈춘다.
+/// - 드웰 모드에서도 클릭은 발동한다. 다른 드웰 클릭 프로그램이 먼저 누르면 우리 드웰은 멈추므로, 클릭까지 버리면 아무 일도
+///   일어나지 않는다. 우리 드웰이 이미 발동한 머무름에 뒤따라온 클릭만 무시한다(두 번 적용 방지).
 ///
 /// 감추기 스위치는 문턱이 3px 로 더 낮다(<see cref="SwitchDragThresholdPx"/>). 스위치는 작아서 끌기 시작한 것을
 /// 클릭으로 오해하기 쉽고, 그 오해의 대가가 "버튼이 전부 사라졌다"이다(PyQt5 overlay_toggle_button.py).
@@ -66,7 +68,7 @@ public sealed class OverlayGesture(int dragThresholdPx = OverlayGesture.DragThre
         _pressCursor = null;
         _dragged = false;
 
-        if (!wasDrag) return GestureRelease.Click;
+        if (!wasDrag) return dwellMode && !_armed ? GestureRelease.None : GestureRelease.Click;
         if (dwellMode && Hovered && _armed) StartDwell();
         return GestureRelease.DragEnded;
     }

@@ -9,6 +9,10 @@ namespace WindowResizer.Infrastructure.Windowing;
 /// <summary>열거된 최상위 창 하나.</summary>
 public sealed record DesktopWindow(nint Handle, WindowInfo Info, uint ProcessId, PixelRect Rect, bool IsMaximized, bool IsMinimized);
 
+/// <summary>화면에 보이는 항상 위 창 하나.</summary>
+/// <param name="Yields">화면 키보드나 메뉴라서 오버레이 버튼이 양보할 창인가.</param>
+public sealed record TopmostWindow(nint Handle, PixelRect Rect, bool IsOwn, bool Yields);
+
 /// <summary>모니터 하나. 좌표는 물리 픽셀, 가상 데스크톱 기준.</summary>
 public sealed record MonitorArea(string DeviceName, PixelRect Bounds, PixelRect WorkArea, bool IsPrimary);
 
@@ -232,11 +236,34 @@ public sealed class Win32Windows : IWindowOperations
     }
 
     /// <summary>
-    /// 항상 위 창들 가운데서도 맨 앞으로 올린다. 다른 항상 위 창이 활성화되면 그 창이 위로 올라가 오버레이가 가려지므로
-    /// 주기적으로 다시 부른다. 크기, 자리, 활성 상태는 건드리지 않는다.
+    /// 항상 위 창들 가운데서도 맨 앞으로 올린다. 다른 항상 위 창이 활성화되면 그 창이 위로 올라가 오버레이가 가려진다.
+    /// 크기, 자리, 활성 상태는 건드리지 않는다.
     /// </summary>
     public static bool RaiseTopmost(nint hwnd) =>
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+
+    /// <summary>
+    /// 보이는 항상 위 창을 위에서부터. 일반 창은 항상 위 창을 가릴 수 없어서 보지 않는다. 클릭이 통과하는 창(화면 효과)과
+    /// 숨겨 둔 창(cloaked, Windows 입력 도구가 늘 이렇게 떠 있다)은 가린 것이 아니라 뺀다.
+    /// </summary>
+    public static IReadOnlyList<TopmostWindow> TopmostWindowsInOrder()
+    {
+        using var _ = new DpiScope();
+        var own = (uint)Environment.ProcessId;
+        var result = new List<TopmostWindow>();
+        EnumWindows((hwnd, _) =>
+        {
+            var style = (long)GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+            if ((style & WS_EX_TOPMOST) == 0 || (style & WS_EX_TRANSPARENT) != 0) return true;
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetWindowRect(hwnd, out var r)) return true;
+            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out var cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
+            GetWindowThreadProcessId(hwnd, out var pid);
+            result.Add(new TopmostWindow(hwnd, ToRect(r), pid == own,
+                Core.Overlay.OverlayRaisePolicy.YieldsTo((style & WS_EX_NOACTIVATE) != 0, GetClassName(hwnd))));
+            return true;
+        }, 0);
+        return result;
+    }
 
     /// <summary>창 한가운데를 지금 누르면 이 창이 그 클릭을 받는가. 다른 창에 가렸거나 화면 밖이면 거짓이다.</summary>
     public static bool ReceivesClicks(nint hwnd)

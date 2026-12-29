@@ -65,6 +65,9 @@ public partial class OverlayButtonWindow : Window
     /// <summary>활성화 방지 스타일이 실제로 걸렸는가. 걸리지 않았으면 이 버튼을 누르는 순간 대상이 바뀐다.</summary>
     public bool IsNoActivate { get; private set; }
 
+    /// <summary>메뉴가 열려 있거나 끌고 있다. 이때 다른 버튼을 맨 앞으로 올리면 메뉴를 덮거나 끌기를 방해한다.</summary>
+    public bool IsBusy => Menu.IsOpen || IsMouseCaptured;
+
     /// <summary>클릭하거나 드웰이 찼다.</summary>
     public event Action<OverlayButtonWindow>? Triggered;
 
@@ -150,7 +153,7 @@ public partial class OverlayButtonWindow : Window
 
         if (result == GestureRelease.DragEnded && new Win32Windows().GetRect(Handle) is { } rect)
             Moved?.Invoke(this, new ScreenPoint(rect.X, rect.Y));
-        else if (result == GestureRelease.Click && !_dwellMode)
+        else if (result == GestureRelease.Click)
             Triggered?.Invoke(this);
     }
 

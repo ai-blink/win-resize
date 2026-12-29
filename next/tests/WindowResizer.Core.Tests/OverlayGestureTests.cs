@@ -97,6 +97,31 @@ public sealed class OverlayGestureTests
     }
 
     [TestMethod]
+    public void A_click_from_another_dwell_program_works_in_dwell_mode_and_never_fires_twice()
+    {
+        var g = new OverlayGesture();
+        g.Enter(dwellMode: true);
+        g.Tick(300, 800);
+
+        // 바깥 드웰 프로그램이 이 앱의 드웰보다 먼저 클릭했다.
+        g.Press(new ScreenPoint(0, 0), Window);
+        Assert.AreEqual(GestureRelease.Click, g.Release(dwellMode: true), "취소만 하고 클릭을 버리면 아무 일도 일어나지 않는다");
+        Assert.IsFalse(g.IsDwelling);
+        g.Leave();
+
+        // 이 앱의 드웰이 먼저 찼다. 뒤이어 온 같은 머무름의 클릭은 두 번째 적용이 된다.
+        g.Enter(dwellMode: true);
+        Assert.IsTrue(g.Tick(800, 800));
+        g.Press(new ScreenPoint(0, 0), Window);
+        Assert.AreEqual(GestureRelease.None, g.Release(dwellMode: true));
+
+        g.Leave();
+        g.Enter(dwellMode: true);
+        g.Press(new ScreenPoint(0, 0), Window);
+        Assert.AreEqual(GestureRelease.Click, g.Release(dwellMode: true), "나갔다 오면 다시 듣는다");
+    }
+
+    [TestMethod]
     public void New_buttons_stack_upward_from_the_bottom_right_and_wrap()
     {
         var work = new PixelRect(0, 0, 1920, 1040);
