@@ -78,8 +78,9 @@ public sealed class DialogWindowSmokeTests
             Theming.UiScale.Set(1.25);
             mainWindow.UpdateLayout();
             Assert.AreEqual(baseMin * 1.25, mainWindow.MinWidth, 0.01);
-            // 창 크기는 장치 픽셀로 반올림돼 1 DIP 안팎으로 어긋난다.
-            Assert.AreEqual(baseWidth * 1.25, mainWindow.Width, 1.0);
+            // 창 크기는 장치 픽셀로 반올림돼 1 DIP 안팎으로 어긋난다. 작업 영역보다는 커지지 않는다(화면 크기와 무관한 배율 검사는
+            // MainWindowLayoutTests 에 있다).
+            Assert.AreEqual(Math.Min(baseWidth * 1.25, SystemParameters.WorkArea.Width), mainWindow.Width, 1.0);
             var transform = (System.Windows.Media.ScaleTransform)((FrameworkElement)mainWindow.Content).LayoutTransform;
             Assert.AreEqual(1.25, transform.ScaleX, 0.0001);
         }
