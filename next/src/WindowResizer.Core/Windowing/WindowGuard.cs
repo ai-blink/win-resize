@@ -30,6 +30,9 @@ public enum GuardNoticeKind
     /// <summary>창을 되돌리지 못하는 일이 반복돼 잠금을 그만뒀다.</summary>
     LockGaveUp,
 
+    /// <summary>잠근 자리가 지금 연결된 화면 밖이라 되돌리지 않고 쉬고 있다.</summary>
+    LockOffScreen,
+
     /// <summary>가둠 탈출 키로 마우스 제한을 풀었다.</summary>
     ConstraintEscaped,
 }
@@ -99,6 +102,7 @@ public sealed class WindowGuard : IWindowGuard
         public int Attempts { get; set; }
         public int ConsecutiveFailures { get; set; }
         public int SkipTicks { get; set; }
+        public bool OffScreenNotified { get; set; }
         public bool Constrain { get; set; }
         public HotkeyCombination? Escape { get; set; }
         public bool Escaped { get; set; }
@@ -224,6 +228,15 @@ public sealed class WindowGuard : IWindowGuard
             entry.ConsecutiveFailures = 0;
             return;
         }
+
+        // 모니터를 뽑으면 Windows 가 창을 남은 화면으로 옮긴다. 그것을 되돌리면 창이 화면 밖으로 사라진다 - 모니터가 돌아올 때까지 쉰다.
+        if (!ScreenVisibility.IsReachable(target, _windows.GetMonitors()))
+        {
+            if (!entry.OffScreenNotified) notices.Add(new GuardNotice(GuardNoticeKind.LockOffScreen, entry.ProfileName));
+            entry.OffScreenNotified = true;
+            return;
+        }
+        entry.OffScreenNotified = false;
 
         _windows.Move(window, target);
         var after = _windows.GetRect(window);

@@ -69,6 +69,31 @@ public sealed class ProfileApplierTests
         Assert.IsEmpty(windows.Calls);
     }
 
+    [TestMethod]
+    public void A_place_on_a_monitor_that_is_gone_is_refused_and_nothing_is_touched()
+    {
+        var windows = new RecordingWindows { Maximized = true, Monitors = [new PixelRect(0, 0, 1920, 1080)] };
+
+        Assert.AreEqual(ApplyOutcome.OffScreen, new ProfileApplier(windows).Apply(Target, Config(2500, 100, 800, 600)));
+        Assert.AreEqual(ApplyOutcome.OffScreen, new ProfileApplier(windows).Apply(Target, Config(1900, 100, 800, 600)), "20px 만 걸친 창은 잡을 수 없다");
+        Assert.IsEmpty(windows.Calls);
+
+        windows.Monitors = [new PixelRect(0, 0, 1920, 1080), new PixelRect(1920, 0, 1920, 1080)];
+        Assert.AreEqual(ApplyOutcome.Applied, new ProfileApplier(windows).Apply(Target, Config(2500, 100, 800, 600)), "모니터를 다시 꽂으면 적용된다");
+    }
+
+    [TestMethod]
+    public void Places_that_hang_over_the_edge_are_still_applied()
+    {
+        IReadOnlyList<PixelRect> one = [new PixelRect(0, 0, 1920, 1080)];
+
+        Assert.IsTrue(ScreenVisibility.IsReachable(new PixelRect(-7, 0, 974, 1087), one), "스냅한 창의 보이지 않는 테두리");
+        Assert.IsTrue(ScreenVisibility.IsReachable(new PixelRect(-8, -8, 1936, 1096), one), "최대화한 창");
+        Assert.IsTrue(ScreenVisibility.IsReachable(new PixelRect(1900, 1060, 20, 20), one), "아주 작은 창");
+        Assert.IsTrue(ScreenVisibility.IsReachable(new PixelRect(9000, 9000, 800, 600), []), "모니터를 못 읽었으면 막지 않는다");
+        Assert.IsFalse(ScreenVisibility.IsReachable(new PixelRect(100, -590, 800, 600), one), "위로 10px 만 보인다");
+    }
+
     private static WindowConfiguration Config(int x, int y, int w, int h) =>
         new() { X = x, Y = y, Width = w, Height = h };
 
@@ -78,6 +103,8 @@ public sealed class ProfileApplierTests
         public bool Exists { get; set; } = true;
         public bool Maximized { get; set; }
         public bool RestoreSucceeds { get; set; } = true;
+        public IReadOnlyList<PixelRect> Monitors { get; set; } = [];
+        public IReadOnlyList<PixelRect> GetMonitors() => Monitors;
 
         public bool IsWindow(nint window) => Exists;
         public bool IsMaximized(nint window) => Maximized;

@@ -259,6 +259,7 @@ public sealed class MainViewModel : ObservableObject
 
         var counts = new List<(Profile Profile, int Applied)>();
         var failed = 0;
+        var offScreen = false;
         foreach (var (id, profile) in _document.Profiles)
         {
             if (profile.WindowConfig is not { } config) continue;
@@ -266,12 +267,14 @@ public sealed class MainViewModel : ObservableObject
             var applied = 0;
             foreach (var window in Windows.Where(w => profile.Matches(w.Info)).ToList())
             {
-                if (_applier.Apply(window.Handle, config) == ApplyOutcome.Applied)
+                var outcome = _applier.Apply(window.Handle, config);
+                if (outcome == ApplyOutcome.Applied)
                 {
                     applied++;
                     EngageGuard(window.Handle, id, profile, config);
                 }
                 else failed++;
+                offScreen |= outcome == ApplyOutcome.OffScreen;
             }
             if (applied > 0) counts.Add((profile, applied));
         }
@@ -289,6 +292,7 @@ public sealed class MainViewModel : ObservableObject
             : failed == 0
                 ? string.Format(_text("Status.AppliedAll"), total)
                 : string.Format(_text("Status.AppliedAllWithFailures"), total, failed);
+        if (offScreen) message += ". " + _text("Status.OffScreen");
 
         if (total > 0 && !Commit(() => counts.ForEach(c => c.Profile.RecordApplied(c.Applied, _now())),
                 () => SelectedProfile?.Id, clearsUndo: false)) return;
@@ -360,6 +364,9 @@ public sealed class MainViewModel : ObservableObject
         {
             case GuardNoticeKind.LockGaveUp:
                 Alert(string.Format(_text("Status.LockGaveUp"), notice.ProfileName));
+                break;
+            case GuardNoticeKind.LockOffScreen:
+                Alert(string.Format(_text("Status.LockOffScreen"), notice.ProfileName));
                 break;
             case GuardNoticeKind.ConstraintEscaped:
                 Status = string.Format(_text("Status.ConstraintEscaped"), notice.ProfileName);
@@ -466,9 +473,11 @@ public sealed class MainViewModel : ObservableObject
         }
 
         var title = string.IsNullOrWhiteSpace(targetTitle) ? _text("Status.UntitledWindow") : targetTitle;
-        if (_applier.Apply(hwnd, button.ToWindowConfiguration()) != ApplyOutcome.Applied)
+        var outcome = _applier.Apply(hwnd, button.ToWindowConfiguration());
+        if (outcome != ApplyOutcome.Applied)
         {
-            Alert(string.Format(_text("Status.OverlayApplyFailed"), title));
+            Alert(string.Format(_text("Status.OverlayApplyFailed"), title)
+                  + (outcome == ApplyOutcome.OffScreen ? ". " + _text("Status.OffScreen") : ""));
             return false;
         }
 
@@ -653,9 +662,12 @@ public sealed class MainViewModel : ObservableObject
         }
 
         var applied = 0;
+        var offScreen = false;
         foreach (var w in targets)
         {
-            if (_applier.Apply(w.Handle, config) != ApplyOutcome.Applied) continue;
+            var outcome = _applier.Apply(w.Handle, config);
+            offScreen |= outcome == ApplyOutcome.OffScreen;
+            if (outcome != ApplyOutcome.Applied) continue;
             applied++;
             EngageGuard(w.Handle, row.Id, row.Profile, config);
         }
@@ -666,6 +678,7 @@ public sealed class MainViewModel : ObservableObject
         var message = failed == 0
             ? string.Format(_text("Status.Applied"), row.Name, applied)
             : string.Format(_text("Status.AppliedWithFailures"), row.Name, applied, failed);
+        if (offScreen) message += ". " + _text("Status.OffScreen");
 
         // 적용 횟수는 창은 이미 옮겼으니 저장 실패가 적용을 되돌리지 않는다. 실패만 알린다.
         // 적용 횟수는 위치를 바꾸지 않으므로 덮어쓰기 되돌리기를 지우지 않는다 - 덮어쓴 뒤 적용해 보고 되돌리는 흐름.

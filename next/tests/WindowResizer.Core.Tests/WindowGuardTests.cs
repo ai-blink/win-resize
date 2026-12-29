@@ -13,6 +13,8 @@ public sealed class WindowGuardTests
         public HashSet<nint> Minimized { get; } = new();
         public HashSet<nint> Refusing { get; } = new();   // Move does nothing (admin window)
         public int Moves { get; private set; }
+        public IReadOnlyList<PixelRect> Monitors { get; set; } = [];
+        public IReadOnlyList<PixelRect> GetMonitors() => Monitors;
 
         public bool IsWindow(nint window) => Rects.ContainsKey(window);
         public bool IsMaximized(nint window) => Maximized.Contains(window);
@@ -135,6 +137,28 @@ public sealed class WindowGuardTests
         Assert.HasCount(1, h.Notices);
         Assert.AreEqual(GuardNoticeKind.LockGaveUp, h.Notices[0].Kind);
         Assert.AreEqual(0, h.Guard.Count, "가둠도 없으니 이 창은 더 지키지 않는다");
+    }
+
+    [TestMethod]
+    public void A_locked_window_is_not_sent_back_to_a_monitor_that_was_unplugged()
+    {
+        var h = new Harness();
+        var place = new PixelRect(2000, 100, 800, 600);
+        PixelRect first = new(0, 0, 1920, 1080), second = new(1920, 0, 1920, 1080);
+        h.Windows.Monitors = [first, second];
+        h.Windows.Rects[1] = place;
+        h.Guard.Engage(1, "p", Locked(), place);
+
+        // 둘째 모니터를 뽑자 Windows 가 창을 첫 모니터로 옮겼다.
+        h.Windows.Monitors = [first];
+        h.Windows.Rects[1] = place with { X = 100 };
+        for (var i = 0; i < 5; i++) h.Guard.Tick();
+        Assert.AreEqual(0, h.Windows.Moves, "화면 밖으로 되돌리면 창이 사라진다");
+        Assert.AreEqual(GuardNoticeKind.LockOffScreen, h.Notices.Single().Kind, "한 번만 알린다");
+
+        h.Windows.Monitors = [first, second];
+        h.Guard.Tick();
+        Assert.AreEqual(place, h.Windows.Rects[1], "모니터가 돌아오면 잠금이 이어진다");
     }
 
     [TestMethod]

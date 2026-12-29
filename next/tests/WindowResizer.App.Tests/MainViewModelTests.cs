@@ -64,6 +64,23 @@ public sealed class MainViewModelTests
     }
 
     [TestMethod]
+    public void A_place_outside_the_connected_screens_moves_nothing_and_says_why()
+    {
+        var desktop = new FakeDesktop(Row(1, "Blender"));
+        desktop.Operations.Monitors = [new PixelRect(0, 0, 1920, 1080)];
+        var vm = desktop.CreateViewModel(Profile("blender", "Blender", 5000, 0, 640, 480));
+        vm.SelectedProfile = vm.Profiles.Single();
+
+        vm.ApplyProfileCommand.Execute(null);
+        StringAssert.Contains(vm.Status, "Status.OffScreen");
+        vm.ApplyAllProfiles();
+        StringAssert.Contains(vm.Status, "Status.OffScreen");
+
+        Assert.IsEmpty(desktop.Operations.Moves);
+        Assert.IsEmpty(desktop.Guard.Engaged, "옮기지 않은 창에는 잠금도 걸지 않는다");
+    }
+
+    [TestMethod]
     public void No_matching_window_is_reported_and_nothing_moves()
     {
         var desktop = new FakeDesktop(Row(1, "Notepad"));
@@ -1466,5 +1483,7 @@ public sealed class MainViewModelTests
         public bool Minimize(nint window) => true;
         public bool Move(nint window, PixelRect rect) { Moves.Add((window, rect)); return true; }
         public bool SetTopmost(nint window, bool topmost) => true;
+        public IReadOnlyList<PixelRect> Monitors { get; set; } = [];
+        public IReadOnlyList<PixelRect> GetMonitors() => Monitors;
     }
 }

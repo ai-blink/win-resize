@@ -133,6 +133,8 @@ public sealed class Win32Windows : IWindowOperations
     public IReadOnlyList<DesktopWindow> EnumerateUserWindows() =>
         EnumerateWindows().Where(w => WindowListFilter.IsUserWindow(w.Info, w.Rect)).ToList();
 
+    public IReadOnlyList<PixelRect> GetMonitors() => EnumerateMonitors().Select(m => m.Bounds).ToList();
+
     public IReadOnlyList<MonitorArea> EnumerateMonitors()
     {
         using var _ = new DpiScope();

@@ -36,4 +36,7 @@ public interface IWindowOperations
     bool Minimize(nint window);
     bool Move(nint window, PixelRect rect);
     bool SetTopmost(nint window, bool topmost);
+
+    /// <summary>지금 연결된 모니터들의 전체 영역. 읽지 못했으면 비어 있다.</summary>
+    IReadOnlyList<PixelRect> GetMonitors() => [];
 }

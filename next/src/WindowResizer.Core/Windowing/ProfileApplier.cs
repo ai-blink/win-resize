@@ -9,6 +9,9 @@ public enum ApplyOutcome
     WindowGone,
     RestoreFailed,
     MoveFailed,
+
+    /// <summary>저장한 자리가 지금 연결된 화면 밖이다. 창은 건드리지 않았다.</summary>
+    OffScreen,
 }
 
 /// <summary>
@@ -28,6 +31,9 @@ public sealed class ProfileApplier(IWindowOperations windows)
     {
         if (!config.IsValid()) return ApplyOutcome.InvalidConfiguration;
         if (!windows.IsWindow(window)) return ApplyOutcome.WindowGone;
+        // 모니터를 뽑았거나 배치를 바꿔 저장한 자리가 안 보이는 곳이 됐으면, 창을 찾을 수 없게 만들지 말고 그대로 둔다.
+        if (!ScreenVisibility.IsReachable(new PixelRect(config.X, config.Y, config.Width, config.Height), windows.GetMonitors()))
+            return ApplyOutcome.OffScreen;
 
         if (!config.IsMaximized && windows.IsMaximized(window) && !windows.Restore(window))
             return ApplyOutcome.RestoreFailed;
