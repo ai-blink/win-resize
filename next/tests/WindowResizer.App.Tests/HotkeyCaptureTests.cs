@@ -4,7 +4,7 @@ namespace WindowResizer.App.Tests;
 
 /// <summary>
 /// 감지 규칙(<see cref="HotkeyCapture"/>)과 선택 줄(<see cref="HotkeyPicker"/>). 실제 키보드 이벤트 대신 키와 수정키를 직접 준다
-/// (WPF 컨트롤은 STA 스레드에서 만든다).
+/// (WPF 컨트롤은 앱 자원을 올린 공용 STA 스레드 <see cref="WpfTestHost"/> 에서 만든다).
 /// </summary>
 [TestClass]
 public sealed class HotkeyCaptureTests
@@ -62,8 +62,8 @@ public sealed class HotkeyCaptureTests
         Assert.AreEqual("Ctrl+Tab", text);
     }
 
-    [STATestMethod]
-    public void The_picker_shows_the_text_as_chips_and_a_key_and_builds_the_text_back_from_them()
+    [TestMethod]
+    public void The_picker_shows_the_text_as_chips_and_a_key_and_builds_the_text_back_from_them() => WpfTestHost.Run(() =>
     {
         var picker = new HotkeyPicker { Text = "Ctrl+Alt+E" };
         var chips = Chips(picker);
@@ -84,10 +84,10 @@ public sealed class HotkeyCaptureTests
 
         picker.Text = "";
         Assert.AreEqual((false, false, false, false), (chips.ctrl.IsChecked == true, chips.alt.IsChecked == true, chips.shift.IsChecked == true, chips.win.IsChecked == true));
-    }
+    });
 
-    [STATestMethod]
-    public void Detection_reports_start_and_stop_and_the_picker_turns_the_input_method_off()
+    [TestMethod]
+    public void Detection_reports_start_and_stop_and_the_picker_turns_the_input_method_off() => WpfTestHost.Run(() =>
     {
         var picker = new HotkeyPicker();
         var events = new List<bool>();
@@ -101,7 +101,7 @@ public sealed class HotkeyCaptureTests
         CollectionAssert.AreEqual(new[] { true, false }, events);
 
         Assert.IsFalse(InputMethod.GetIsInputMethodEnabled(picker), "한글 입력기가 글자 키를 먹으면 키가 오지 않는다");
-    }
+    });
 
     private static (System.Windows.Controls.Primitives.ToggleButton ctrl, System.Windows.Controls.Primitives.ToggleButton alt,
         System.Windows.Controls.Primitives.ToggleButton shift, System.Windows.Controls.Primitives.ToggleButton win,

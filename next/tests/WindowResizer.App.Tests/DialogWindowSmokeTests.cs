@@ -12,11 +12,9 @@ namespace WindowResizer.App.Tests;
 [TestClass]
 public sealed class DialogWindowSmokeTests
 {
-    [STATestMethod]
-    public void Editor_and_picker_windows_open_and_render_every_page_with_the_app_resources()
+    [TestMethod]
+    public void Editor_and_picker_windows_open_and_render_every_page_with_the_app_resources() => WpfTestHost.Run(() =>
     {
-        if (Application.Current is null) new App().InitializeComponent();
-
         // 바인딩 오류는 예외가 아니라 추적 출력으로만 나온다. 모아서 0 건인지 본다.
         var bindingErrors = new BindingErrorCollector();
         System.Diagnostics.PresentationTraceSources.Refresh();
@@ -251,7 +249,7 @@ public sealed class DialogWindowSmokeTests
 
         System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingErrors);
         Assert.IsEmpty(bindingErrors.Messages, string.Join(Environment.NewLine, bindingErrors.Messages));
-    }
+    });
 
     private sealed class BindingErrorCollector : System.Diagnostics.TraceListener
     {
