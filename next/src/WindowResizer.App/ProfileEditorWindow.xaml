@@ -11,7 +11,7 @@
         Foreground="{DynamicResource AppTextBrush}">
 
     <!-- 계획 4.4: 탭이 아니라 왼쪽 사이드바 + 오른쪽 스크롤 본문(magnifier SettingsWindow 구조). -->
-    <Grid Margin="16">
+    <Grid Margin="16" MinWidth="766" MinHeight="380">
         <Border Background="{DynamicResource AppPanelBrush}" BorderBrush="{DynamicResource AppBorderBrush}"
                 BorderThickness="1" CornerRadius="14">
             <Grid>

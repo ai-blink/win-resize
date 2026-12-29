@@ -155,6 +155,26 @@ public sealed class Win32Windows : IWindowOperations
     public IReadOnlyList<MonitorArea> EnumerateMonitors()
     {
         using var _ = new DpiScope();
+        return ReadMonitors();
+    }
+
+    /// <summary>
+    /// 모니터마다 작업 영역. 물리 픽셀이 아니라 부른 스레드가 보는 좌표다 - 이 앱의 WPF 창 자리와 같은 단위라 창을 놓을 때 쓴다.
+    /// </summary>
+    public static IReadOnlyList<PixelRect> WorkAreas() => ReadMonitors().Select(m => m.WorkArea).ToList();
+
+    /// <summary>사각형이 가장 많이 걸친 모니터의 작업 영역. 어디에도 안 걸치면 주 모니터, 모니터를 못 읽으면 null.</summary>
+    public static PixelRect? WorkAreaAt(PixelRect window)
+    {
+        var monitors = ReadMonitors();
+        if (monitors.Count == 0) return null;
+        return monitors.OrderByDescending(m => Core.Windowing.ScreenVisibility.Intersect(window, m.Bounds) is { } seen ? (long)seen.Width * seen.Height : 0)
+            .ThenByDescending(m => m.IsPrimary)
+            .First().WorkArea;
+    }
+
+    private static List<MonitorArea> ReadMonitors()
+    {
         var monitors = new List<MonitorArea>();
         EnumDisplayMonitors(0, 0, (nint monitor, nint _, ref RECT _, nint _) =>
         {

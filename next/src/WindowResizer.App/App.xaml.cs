@@ -271,6 +271,11 @@ public partial class App : Application
         window.Top = fit.Top;
         window.Width = fit.Width;
         window.Height = fit.Height;
+        // 가상 화면에는 작업 표시줄 자리와 다른 모니터도 들어 있다. 배율을 키운 뒤 저장된 큰 창이 그 뒤로 숨지 않게 한다.
+        // 모니터 두 개에 걸쳐 둔 창은 크기가 맞는 한 그대로 둔다.
+        var work = UiScale.WorkArea(window);
+        if (Win32Windows.WorkAreas().Count == 1 || window.Width > work.Width || window.Height > work.Height)
+            UiScale.KeepOnScreen(window);
         if (fit.Maximized) window.WindowState = WindowState.Maximized;
     }
 

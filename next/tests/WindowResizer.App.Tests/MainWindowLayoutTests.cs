@@ -111,6 +111,189 @@ public sealed class MainWindowLayoutTests
         }
     });
 
+    [TestMethod]
+    public void The_minimum_size_never_passes_the_work_area_at_any_scale() => WpfTestHost.Run(() =>
+    {
+        var work = SystemParameters.WorkArea;
+        var window = new Window { Width = work.Width - 10, Height = work.Height - 10, MinWidth = work.Width - 20, MinHeight = work.Height - 20 };
+        UiScale.Attach(window);
+        try
+        {
+            foreach (var factor in new[] { 1.25, 2.5 })
+            {
+                UiScale.Set(factor);
+                Assert.IsLessThanOrEqualTo(work.Width, window.MinWidth, $"{factor}: 최소 너비");
+                Assert.IsLessThanOrEqualTo(work.Height, window.MinHeight, $"{factor}: 최소 높이");
+                Assert.IsLessThanOrEqualTo(work.Width, window.Width);
+                Assert.IsLessThanOrEqualTo(work.Height, window.Height);
+            }
+        }
+        finally
+        {
+            UiScale.Set(1.0);
+            window.Close();
+        }
+    });
+
+    [TestMethod]
+    [DataRow("ko", 0.75)]
+    [DataRow("ko", 1.0)]
+    [DataRow("ko", 1.25)]
+    [DataRow("ko", 1.75)]
+    [DataRow("ko", 2.5)]
+    [DataRow("en", 1.25)]
+    [DataRow("en", 2.5)]
+    public void Every_control_can_be_reached_at_any_scale_on_a_small_screen(string language, double factor) => WpfTestHost.Run(() =>
+    {
+        // 창은 배율만큼 커지되 작업 영역 1024 x 720 에서 멈춘다. 배율 100% 이하는 창의 최소 크기로 본다.
+        UiScale.Set(factor);
+        var hidden = new List<string>();
+        try
+        {
+            foreach (var (window, pages) in ScaledWindows())
+            {
+                window.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    { Source = new Uri($"pack://application:,,,/WindowResizer.App;component/Resources/Strings.{language}.xaml") });
+                try
+                {
+                    foreach (var page in pages)
+                    {
+                        page();
+                        Pump();
+                        var root = Lay(window, Math.Min(BaseMin(window).Width * factor, 1024), Math.Min(BaseMin(window).Height * factor, 720));
+                        var controls = Descendants<Control>(root).Where(c =>
+                            c is (ButtonBase and not RepeatButton and not GridViewColumnHeader) or TextBox or ComboBox or Slider).ToList();
+                        Assert.IsNotEmpty(controls);
+                        hidden.AddRange(controls.Where(c => IsShown(c, root) && !CanReach(c, root))
+                            .Select(c => $"{window.GetType().Name} {(window.DataContext as MainViewModel)?.Page} {c.GetType().Name} '{System.Windows.Automation.AutomationProperties.GetName(c)}' {BoundsIn(c, root)}"));
+                    }
+                }
+                finally { window.Close(); }
+            }
+        }
+        finally { UiScale.Set(1.0); }
+        Assert.IsEmpty(hidden, string.Join(Environment.NewLine, hidden));
+    });
+
+    [TestMethod]
+    [DataRow(1.25)]
+    [DataRow(1.75)]
+    [DataRow(2.5)]
+    public void The_scale_reset_button_is_scrolled_into_view(double factor) => WpfTestHost.Run(() =>
+    {
+        UiScale.Set(factor);
+        var main = NewMain();
+        var window = new MainWindow { DataContext = main };
+        try
+        {
+            main.Page = AppPage.Settings;
+            Pump();
+            var root = Lay(window, 1024, 720);
+            var reset = (Button)window.FindName("ResetScaleButton")!;
+            reset.BringIntoView();
+            root.UpdateLayout();
+            var viewport = Descendants<ScrollContentPresenter>(root).First();
+            var visible = new Rect(viewport.RenderSize);
+            visible.Inflate(0.5, 0.5);
+            Assert.IsTrue(visible.Contains(BoundsIn(reset, viewport)), $"{BoundsIn(reset, viewport)} / {visible}");
+        }
+        finally
+        {
+            UiScale.Set(1.0);
+            window.Close();
+        }
+    });
+
+    [TestMethod]
+    [DataRow(1320, 780)]
+    [DataRow(980, 560)]
+    public void Nothing_scrolls_and_the_content_fills_the_window_when_it_fits(int width, int height) => WpfTestHost.Run(() =>
+    {
+        var window = new MainWindow { DataContext = NewMain() };
+        try
+        {
+            Pump();
+            var host = (ScaleHost)Lay(window, width, height);
+            Assert.AreEqual(ScrollBarVisibility.Disabled, host.HorizontalScrollBarVisibility);
+            Assert.AreEqual(ScrollBarVisibility.Disabled, host.VerticalScrollBarVisibility);
+            Assert.AreEqual(new Size(width - FrameWidth, height - FrameHeight), ((FrameworkElement)host.Content).RenderSize);
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
+    [DataRow(1000, 600, false, false)]
+    [DataRow(900, 600, true, false)]
+    [DataRow(1000, 400, false, true)]
+    [DataRow(900, 520, true, true)]   // 가로 막대가 높이를 먹는다
+    [DataRow(980, 400, true, true)]   // 세로 막대가 너비를 먹는다
+    public void Scroll_bars_appear_only_where_the_content_does_not_fit(int width, int height, bool horizontal, bool vertical) =>
+        Assert.AreEqual((horizontal, vertical), ScaleHost.BarsNeeded(new Size(width, height), new Size(960, 500), 40));
+
+    [TestMethod]
+    [DataRow(300, 100, 0, 0)]      // 오른쪽으로 나간 창은 왼쪽으로 민다
+    [DataRow(-50, 200, 0, 20)]     // 왼쪽과 아래로 나간 창
+    [DataRow(0, 10, 0, 10)]        // 들어와 있으면 그대로
+    public void A_window_that_sticks_out_is_pushed_back_into_the_work_area(int x, int y, int left, int top) =>
+        Assert.AreEqual(new Point(left, top == 0 ? 20 : top), UiScale.Inside(new Rect(x, y, 1024, 700), new Rect(0, 0, 1024, 720)));
+
+    private static Size BaseMin(Window window) => window switch
+    {
+        MainWindow => new Size(980, 560),
+        ProfileEditorWindow => new Size(680, 480),
+        ButtonEditorWindow => new Size(640, 460),
+        _ => new Size(480, 300),
+    };
+
+    private static IEnumerable<(Window Window, IEnumerable<Action> Pages)> ScaledWindows()
+    {
+        var main = NewMain();
+        yield return (new MainWindow { DataContext = main }, Enum.GetValues<AppPage>().Select(p => (Action)(() => main.Page = p)));
+
+        var profile = Profile.FromWindow(new WindowInfo("t", "a.exe", "", @"C:\a.exe"), new WindowConfiguration { Width = 300, Height = 200 }, "A");
+        var editor = new ProfileEditorViewModel(profile, EditorPage.General, _ => false, () => [], new NoWindows(), null!, k => k);
+        yield return (new ProfileEditorWindow { DataContext = editor }, Enum.GetValues<EditorPage>().Select(p => (Action)(() => editor.Page = p)));
+
+        var button = new ButtonEditorViewModel(new OverlayButton { Id = "b", Name = "B", Width = 300, Height = 200 }, () => null, k => k);
+        yield return (new ButtonEditorWindow { DataContext = button }, Enum.GetValues<ButtonPage>().Select(p => (Action)(() => button.Page = p)));
+
+        var row = new WindowRow(1, new WindowInfo("Scene"), 10, new PixelRect(0, 0, 10, 10), false, false);
+        yield return (new WindowPickerWindow([row]), [() => { }]);
+    }
+
+    /// <summary>스크롤을 끝까지 쓰면 전부 보일 수 있는가. 스크롤되지 않는 쪽으로 잘린 것은 닿을 수 없다.</summary>
+    private static bool CanReach(FrameworkElement element, FrameworkElement root)
+    {
+        FrameworkElement from = element;
+        for (FrameworkElement? at = element; at is not null; at = VisualTreeHelper.GetParent(at) as FrameworkElement)
+        {
+            var bounds = at == from ? new Rect(from.RenderSize) : BoundsIn(from, at);
+            if (at is ScrollContentPresenter { TemplatedParent: ScrollViewer scroll })
+            {
+                const double slack = 0.5;
+                if (scroll.HorizontalScrollBarVisibility == ScrollBarVisibility.Disabled
+                    ? bounds.Left < -slack || bounds.Right > at.RenderSize.Width + slack
+                    : bounds.Left + scroll.HorizontalOffset < -slack || bounds.Right + scroll.HorizontalOffset > scroll.ExtentWidth + slack) return false;
+                if (scroll.VerticalScrollBarVisibility == ScrollBarVisibility.Disabled
+                    ? bounds.Top < -slack || bounds.Bottom > at.RenderSize.Height + slack
+                    : bounds.Top + scroll.VerticalOffset < -slack || bounds.Bottom + scroll.VerticalOffset > scroll.ExtentHeight + slack) return false;
+                from = at;
+            }
+            else if (LayoutInformation.GetLayoutClip(at)?.Bounds is { } clip)
+            {
+                clip.Inflate(0.5, 0.5);
+                if (!clip.Contains(bounds)) return false;
+            }
+            if (at == root)
+            {
+                var all = new Rect(root.RenderSize);
+                all.Inflate(0.5, 0.5);
+                return all.Contains(at == from ? new Rect(from.RenderSize) : BoundsIn(from, root));
+            }
+        }
+        return false;
+    }
+
     /// <summary>화면 읽기 프로그램이나 자동화가 고르는 길(<c>SelectionItemPattern.Select</c>). 클릭 이벤트가 생기지 않는다.</summary>
     private static void Select(RadioButton radio) =>
         ((ISelectionItemProvider)new RadioButtonAutomationPeer(radio).GetPattern(PatternInterface.SelectionItem)!).Select();

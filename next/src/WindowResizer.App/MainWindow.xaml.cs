@@ -10,6 +10,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Theming.UiScale.Attach(this);
+        Theming.UiScale.Changed += ShowScaleReset;
+        Closed += (_, _) => Theming.UiScale.Changed -= ShowScaleReset;
         DataContextChanged += (_, e) =>
         {
             if (e.NewValue is ViewModels.MainViewModel main)
@@ -19,6 +21,12 @@ public partial class MainWindow : Window
                 };
         };
     }
+
+    /// <summary>배율을 키워 스크롤이 생겨도 되돌리는 단추가 바로 보이게 한다. 이미 보이면 아무 일도 없다.</summary>
+    private void ShowScaleReset() => Dispatcher.BeginInvoke(new Action(() =>
+    {
+        if (ResetScaleButton.IsVisible) ResetScaleButton.BringIntoView();
+    }), System.Windows.Threading.DispatcherPriority.Background);
 
     /// <summary>로그 페이지가 열릴 때, 자동 스크롤이 켜져 있으면 맨 아래(가장 최근 줄)를 보인다.</summary>
     private void OnLogPageVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)

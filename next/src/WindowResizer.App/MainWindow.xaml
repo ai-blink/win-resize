@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:WindowResizer.App.ViewModels"
         xmlns:local="clr-namespace:WindowResizer.App"
+        xmlns:theming="clr-namespace:WindowResizer.App.Theming"
         Title="{DynamicResource App.Title}"
         Icon="pack://application:,,,/WindowResizer.App;component/Assets/app.ico"
         Width="1320" Height="780" MinWidth="980" MinHeight="560"
@@ -22,7 +23,8 @@
         <CommandBinding Command="ApplicationCommands.Find" Executed="OnFind" />
     </Window.CommandBindings>
 
-    <Grid>
+    <!-- 최소 크기: 이보다 좁으면 단추가 잘린다. 배율을 키워 모자라면 ScaleHost 가 스크롤로 보여 준다. -->
+    <Grid MinWidth="944" MinHeight="521">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -559,7 +561,7 @@
                             <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Settings.Scale}" />
                             <TextBlock Style="{StaticResource FieldHintStyle}" Margin="0,0,0,6" Text="{DynamicResource Settings.Scale.Hint}" />
                             <DockPanel Margin="0,4,0,18">
-                                <Button DockPanel.Dock="Right" Margin="12,0,0,0" Content="{DynamicResource Settings.Scale.Reset}"
+                                <Button x:Name="ResetScaleButton" DockPanel.Dock="Right" Margin="12,0,0,0" Content="{DynamicResource Settings.Scale.Reset}"
                                         Command="{Binding ResetScaleCommand}" AutomationProperties.Name="{DynamicResource Settings.Scale.Reset}" />
                                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="52" TextAlignment="Right"
                                            FontWeight="SemiBold" Text="{Binding ScaleText}" />
@@ -585,8 +587,8 @@
                 </ScrollViewer>
 
                 <!-- 로그와 정보 (메뉴 지도 [로그와 정보]). 위는 정보, 아래는 로그 - 로그가 남는 높이를 다 쓴다. -->
-                <Grid Margin="0,0,14,0" x:Name="LogAndAboutPage" IsVisibleChanged="OnLogPageVisibleChanged"
-                      Visibility="{Binding Page, Converter={StaticResource EqualsToVisibility}, ConverterParameter={x:Static vm:AppPage.LogAndAbout}}">
+                <theming:ScaleHost Visibility="{Binding Page, Converter={StaticResource EqualsToVisibility}, ConverterParameter={x:Static vm:AppPage.LogAndAbout}}">
+                <Grid Margin="0,0,14,0" x:Name="LogAndAboutPage" IsVisibleChanged="OnLogPageVisibleChanged" MinHeight="560">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -695,6 +697,7 @@
                         </Grid>
                     </DockPanel>
                 </Grid>
+                </theming:ScaleHost>
             </Grid>
         </Grid>
 
