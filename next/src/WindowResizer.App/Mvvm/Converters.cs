@@ -4,14 +4,17 @@ using System.Windows.Data;
 
 namespace WindowResizer.App.Mvvm;
 
-/// <summary>값이 매개변수와 같으면 true. 사이드바 RadioButton 의 IsChecked 에 쓴다(단방향).</summary>
+/// <summary>
+/// 값이 매개변수와 같으면 true. 사이드바 RadioButton 의 IsChecked 에 양방향으로 쓴다. 클릭 명령에 걸면 화면 읽기 프로그램이나
+/// 자동화가 고를 때(<c>SelectionItemPattern.Select</c>, 클릭이 생기지 않는다) 표시만 바뀐다. 꺼지는 쪽은 아무 값도 돌려주지 않는다.
+/// </summary>
 public sealed class EqualsConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         Equals(value, parameter);
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        Binding.DoNothing;
+        value is true ? parameter! : Binding.DoNothing;
 }
 
 /// <summary>값이 매개변수와 같으면 Visible, 아니면 Collapsed. 사이드바 페이지 전환에 쓴다.</summary>

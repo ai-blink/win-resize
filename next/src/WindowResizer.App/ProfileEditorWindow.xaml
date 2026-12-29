@@ -26,20 +26,15 @@
                         <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="20,0,12,16"
                                    TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AppTextBrush}" />
                         <RadioButton Style="{StaticResource EditorNavItemStyle}" Content="{DynamicResource Editor.Nav.General}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:EditorPage.General}"
-                                     IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.General}}" />
+                                     IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.General}}" />
                         <RadioButton Style="{StaticResource EditorNavItemStyle}" Content="{DynamicResource Editor.Nav.Target}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:EditorPage.Target}"
-                                     IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.Target}}" />
+                                     IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.Target}}" />
                         <RadioButton Style="{StaticResource EditorNavItemStyle}" Content="{DynamicResource Editor.Nav.Position}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:EditorPage.Position}"
-                                     IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.Position}}" />
+                                     IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.Position}}" />
                         <RadioButton Style="{StaticResource EditorNavItemStyle}" Content="{DynamicResource Editor.Nav.RunMethod}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:EditorPage.RunMethod}"
-                                     IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.RunMethod}}" />
+                                     IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.RunMethod}}" />
                         <RadioButton Style="{StaticResource EditorNavItemStyle}" Content="{DynamicResource Editor.Nav.Advanced}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:EditorPage.Advanced}"
-                                     IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.Advanced}}" />
+                                     IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:EditorPage.Advanced}}" />
                     </StackPanel>
                 </Border>
 

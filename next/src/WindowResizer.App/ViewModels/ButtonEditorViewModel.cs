@@ -57,7 +57,6 @@ public sealed class ButtonEditorViewModel : ObservableObject
         (_buttonWidth, _buttonHeight) = (s.Width, s.Height);
         (_background, _foreground, _border) = (s.BackgroundColor, s.TextColor, s.BorderColor);
 
-        NavigateCommand = new ParameterCommand<ButtonPage>(page => Page = page);
         CaptureFromWindowCommand = new RelayCommand(CaptureFromWindow);
         PickWindowCommand = new RelayCommand(PickWindow, () => _pickOnScreen is not null);
         PropertyChanged += (_, e) =>
@@ -92,7 +91,6 @@ public sealed class ButtonEditorViewModel : ObservableObject
     /// <summary>편집 중인 복사본. <see cref="TrySave"/> 성공 뒤에 새 값이 들어 있다.</summary>
     public OverlayButton Button { get; }
 
-    public ICommand NavigateCommand { get; }
     public ICommand CaptureFromWindowCommand { get; }
     public ICommand PickWindowCommand { get; }
 

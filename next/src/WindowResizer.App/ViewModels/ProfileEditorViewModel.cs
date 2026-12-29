@@ -94,14 +94,12 @@ public sealed class ProfileEditorViewModel : ObservableObject
         _lockPosition = working.LockPosition;
         _mouseConstraint = working.MouseConstraint;
 
-        NavigateCommand = new ParameterCommand<EditorPage>(p => Page = p);
         CaptureFromWindowCommand = new RelayCommand(CaptureFromWindow);
     }
 
     /// <summary>편집 대상 복사본. <see cref="TrySave"/> 가 성공한 뒤에만 편집 값이 들어 있다.</summary>
     public Profile Profile { get; }
 
-    public ICommand NavigateCommand { get; }
     public ICommand CaptureFromWindowCommand { get; }
 
     public EditorPage Page { get => _page; set => Set(ref _page, value); }

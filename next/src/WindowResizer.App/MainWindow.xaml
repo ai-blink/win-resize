@@ -100,8 +100,7 @@
                     <TextBlock Text="{DynamicResource Nav.Group.Work}" Style="{StaticResource NavGroupHeaderStyle}" />
                     <RadioButton Style="{StaticResource NavItemStyle}"
                                  AutomationProperties.Name="{DynamicResource Nav.WindowsAndProfiles}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.WindowsAndProfiles}"
-                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.WindowsAndProfiles}}">
+                                 IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.WindowsAndProfiles}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
@@ -119,8 +118,7 @@
                     <TextBlock Text="{DynamicResource Nav.Group.Tools}" Style="{StaticResource NavGroupHeaderStyle}" />
                     <RadioButton Style="{StaticResource NavItemStyle}"
                                  AutomationProperties.Name="{DynamicResource Nav.Overlay}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.Overlay}"
-                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.Overlay}}">
+                                 IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.Overlay}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource NavIconStyle}" Text="&#xE8A7;" />
                             <TextBlock Text="{DynamicResource Nav.Overlay}" VerticalAlignment="Center" />
@@ -128,8 +126,7 @@
                     </RadioButton>
                     <RadioButton Style="{StaticResource NavItemStyle}"
                                  AutomationProperties.Name="{DynamicResource Nav.Hotkeys}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.Hotkeys}"
-                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.Hotkeys}}">
+                                 IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.Hotkeys}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource NavIconStyle}" Text="&#xE765;" />
                             <TextBlock Text="{DynamicResource Nav.Hotkeys}" VerticalAlignment="Center" />
@@ -139,8 +136,7 @@
                     <TextBlock Text="{DynamicResource Nav.Group.App}" Style="{StaticResource NavGroupHeaderStyle}" />
                     <RadioButton Style="{StaticResource NavItemStyle}"
                                  AutomationProperties.Name="{DynamicResource Nav.Settings}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.Settings}"
-                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.Settings}}">
+                                 IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.Settings}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource NavIconStyle}" Text="&#xE713;" />
                             <TextBlock Text="{DynamicResource Nav.Settings}" VerticalAlignment="Center" />
@@ -148,8 +144,7 @@
                     </RadioButton>
                     <RadioButton Style="{StaticResource NavItemStyle}"
                                  AutomationProperties.Name="{DynamicResource Nav.LogAndAbout}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.LogAndAbout}"
-                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.LogAndAbout}}">
+                                 IsChecked="{Binding Page, Mode=TwoWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:AppPage.LogAndAbout}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource NavIconStyle}" Text="&#xE946;" />
                             <TextBlock Text="{DynamicResource Nav.LogAndAbout}" VerticalAlignment="Center" />
