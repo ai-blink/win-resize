@@ -16,7 +16,8 @@ Current release: 0.02.0 (rewritten in WPF on .NET 10; the earlier PyQt5 app is v
 - Match profiles by full executable path, process name, window title (contains, exact, regex) or a
   combination, so applications with the same filename can be told apart.
 - Lock a profile's position: a window that is dragged away is put back to where it was applied.
-- Confine the mouse to a profile's window while that window is in front, with an escape key.
+- Confine the mouse to a profile's window while that window is in front, with a
+  release button and an escape key.
 - Apply a profile automatically to a matching window that appears after the app starts.
 - Overlay buttons: floating buttons, each with its own saved window place and size, that move the
   window you were just using there. Buttons have a properties window with an actual-size preview,
