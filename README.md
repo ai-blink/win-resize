@@ -75,3 +75,11 @@ Simplified Chinese and Japanese:
 - next/: the WPF application (src/ for the app, tests/, tools/ for publishing)
 - doc/, docs/: release notes, changelog and user documentation
 - src/, run_gui.py, final_build.py, tests/: the earlier PyQt5 application (v0.01.5, tag `last-pyqt5-stable`), kept for reference
+
+## License
+
+**Free for personal use only.** Individuals may use this software free of charge for personal, non-commercial purposes.
+
+Use by or on behalf of a company, organization or client, any commercial use, redistribution or sale, and modifying or publishing derivative works require the author's permission. Please email [ikseon@blinklabs.co.kr](mailto:ikseon@blinklabs.co.kr) to discuss. The source code is viewable for reference only.
+
+Copyright © 2026 Ikseon Jang (BlinkLabs). All rights reserved. See [LICENSE](LICENSE).
