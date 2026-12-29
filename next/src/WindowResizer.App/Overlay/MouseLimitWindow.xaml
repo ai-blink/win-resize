@@ -1,0 +1,11 @@
+<Window x:Class="WindowResizer.App.Overlay.MouseLimitWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        Focusable="False" SizeToContent="WidthAndHeight" Left="-10000" Top="-10000">
+    <!-- 누르는 순간 푼다(ClickMode=Press) - 떼는 것을 기다리지 않는다. 창은 절대 활성화되지 않는다(SourceInitialized). -->
+    <Button x:Name="ReleaseButton" Style="{StaticResource AccentButtonStyle}" ClickMode="Press" Focusable="False" Cursor="Hand"
+            MinWidth="200" MinHeight="56" Padding="22,8" FontSize="17" FontWeight="SemiBold"
+            Content="{DynamicResource MouseLimit.Release}" ToolTip="{DynamicResource MouseLimit.Release.Tip}" />
+</Window>

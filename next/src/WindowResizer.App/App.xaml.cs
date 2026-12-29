@@ -76,7 +76,10 @@ public partial class App : Application
             // 감시 스레드에서 불린다. 문서와 목록은 화면 스레드에서만 만진다 - 적용은 화면 스레드로 넘겨 결과를 받는다.
             (window, id, _) => Dispatcher.Invoke(() => _viewModel?.ApplyAutomatically(window, id) ?? false),
             isResponding: windows.IsResponding);
-        _guard = new WindowGuard(windows, new CursorClipConfiner(), CursorClipConfiner.Foreground, CursorClipConfiner.IsKeyDown);
+        _escapeKey = new EscapeKeyWatcher(() => _guard?.ReleaseMouse(GuardNoticeKind.ConstraintEscaped));
+        _guard = new WindowGuard(windows, new CursorClipConfiner(), CursorClipConfiner.Foreground, CursorClipConfiner.IsKeyDown,
+            requireReleaseButton: true, watchEscape: _escapeKey.Watch);
+        _mouseLimit = new Overlay.MouseLimitController(_guard, Text);
 
         var viewModel = new MainViewModel(
             () => windows.EnumerateUserWindows()
@@ -148,6 +151,8 @@ public partial class App : Application
     private HotkeyRegistrar? _hotkeys;
     private SingleInstanceGuard? _instance;
     private WindowGuard? _guard;
+    private EscapeKeyWatcher? _escapeKey;
+    private Overlay.MouseLimitController? _mouseLimit;
     private AutoApplyMonitor? _autoApply;
     private TrayIcon? _tray;
     private WindowEventWatcher? _windowEvents;
@@ -305,8 +310,12 @@ public partial class App : Application
         _hotkeys?.Dispose();
         _autoApply?.Dispose();
         _autoApply = null;
+        _mouseLimit?.Dispose();
+        _mouseLimit = null;
         _guard?.Dispose();
         _guard = null;
+        _escapeKey?.Dispose();
+        _escapeKey = null;
         _instance?.Dispose();
         _hotkeys = null;
         _tray?.Dispose();

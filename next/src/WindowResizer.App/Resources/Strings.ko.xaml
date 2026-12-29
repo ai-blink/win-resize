@@ -120,7 +120,7 @@
     <sys:String x:Key="Editor.LockPosition">위치 잠금</sys:String>
     <sys:String x:Key="Editor.LockPosition.Hint">창이 옮겨지면 프로필 위치로 되돌립니다.</sys:String>
     <sys:String x:Key="Editor.MouseConstraint">마우스 제한</sys:String>
-    <sys:String x:Key="Editor.MouseConstraint.Hint">창이 앞에 있는 동안 마우스를 창 안에 둡니다.</sys:String>
+    <sys:String x:Key="Editor.MouseConstraint.Hint">창이 앞에 있는 동안 마우스를 창 안에 둡니다. 창 안에 뜨는 '마우스 제한 풀기' 단추를 한 번 누르거나 탈출 키(기본 Esc)를 누르면 풀립니다.</sys:String>
     <sys:String x:Key="Editor.AlwaysOnTop">항상 위에 표시</sys:String>
     <sys:String x:Key="Editor.Error.NameEmpty">이름을 입력하세요</sys:String>
     <sys:String x:Key="Editor.Error.NameTaken">같은 이름의 프로필이 이미 있습니다</sys:String>
@@ -422,6 +422,10 @@
     <sys:String x:Key="Status.OffScreen">저장한 자리가 지금 연결된 화면 밖이라 옮기지 않았습니다. 모니터 연결을 확인하거나 위치를 다시 저장하세요</sys:String>
     <sys:String x:Key="Status.NotResponding">응답하지 않는 창은 건드리지 않았습니다. 그 프로그램이 다시 움직이면 다시 적용하세요</sys:String>
     <sys:String x:Key="Status.ConstraintEscaped">프로필 '{0}'의 마우스 제한을 탈출 키로 풀었습니다. 프로필을 다시 적용하면 다시 걸립니다</sys:String>
+    <sys:String x:Key="Status.ConstraintReleased">프로필 '{0}'의 마우스 제한을 풀었습니다. 프로필을 다시 적용하면 다시 걸립니다</sys:String>
+    <sys:String x:Key="Status.ConstraintAutoReleased">프로필 '{0}': 풀기 단추를 누를 수 없는 상태라 마우스 제한을 스스로 풀었습니다. 프로필을 다시 적용하면 다시 걸립니다</sys:String>
+    <sys:String x:Key="MouseLimit.Release">마우스 제한 풀기</sys:String>
+    <sys:String x:Key="MouseLimit.Release.Tip">한 번 누르면 마우스가 창 밖으로 나갈 수 있습니다</sys:String>
     <sys:String x:Key="Status.AutoApplyWatching">자동 감지 중: 프로필 {0}개</sys:String>
     <sys:String x:Key="Status.AutoApplyOff">자동 감지를 껐습니다(자동 적용 프로필이 없습니다)</sys:String>
     <sys:String x:Key="Status.AutoApplied">프로필 '{0}'을 '{1}' 창에 자동 적용했습니다</sys:String>

@@ -376,6 +376,12 @@ public sealed class MainViewModel : ObservableObject
             case GuardNoticeKind.ConstraintEscaped:
                 Status = string.Format(_text("Status.ConstraintEscaped"), notice.ProfileName);
                 break;
+            case GuardNoticeKind.ConstraintReleased:
+                Status = string.Format(_text("Status.ConstraintReleased"), notice.ProfileName);
+                break;
+            case GuardNoticeKind.ConstraintAutoReleased:
+                Alert(string.Format(_text("Status.ConstraintAutoReleased"), notice.ProfileName));
+                break;
         }
     }
 

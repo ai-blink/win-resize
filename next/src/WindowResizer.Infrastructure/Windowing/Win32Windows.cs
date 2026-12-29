@@ -238,6 +238,15 @@ public sealed class Win32Windows : IWindowOperations
     public static bool RaiseTopmost(nint hwnd) =>
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
 
+    /// <summary>창 한가운데를 지금 누르면 이 창이 그 클릭을 받는가. 다른 창에 가렸거나 화면 밖이면 거짓이다.</summary>
+    public static bool ReceivesClicks(nint hwnd)
+    {
+        using var _ = new DpiScope();
+        if (!GetWindowRect(hwnd, out var r)) return false;
+        var hit = WindowFromPoint(new POINT { X = (r.Left + r.Right) / 2, Y = (r.Top + r.Bottom) / 2 });
+        return hit != 0 && GetAncestor(hit, GA_ROOT) == hwnd;
+    }
+
     /// <summary>마우스 커서 위치. 물리 픽셀 화면 좌표.</summary>
     public static (int X, int Y) GetCursorPosition()
     {

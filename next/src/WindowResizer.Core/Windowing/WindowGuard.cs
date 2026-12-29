@@ -35,6 +35,12 @@ public enum GuardNoticeKind
 
     /// <summary>가둠 탈출 키로 마우스 제한을 풀었다.</summary>
     ConstraintEscaped,
+
+    /// <summary>창 안에 뜬 풀기 단추로 마우스 제한을 풀었다.</summary>
+    ConstraintReleased,
+
+    /// <summary>풀기 단추를 누를 수 없는 상태가 이어져 마우스 제한을 스스로 풀었다.</summary>
+    ConstraintAutoReleased,
 }
 
 public readonly record struct GuardNotice(GuardNoticeKind Kind, string ProfileName);
@@ -88,8 +94,12 @@ public static class WindowLockPolicy
 /// 무제한)에 이르면 그 창의 잠금을 그만두고 알린다. 실패가 이어지면 검사 간격을 늘려 관리자 권한 창 같은 곳을 두드리지 않는다.
 ///
 /// <b>가둠</b>: 제한은 시스템 전체 자원이라 한 번에 한 창만 건다. 대상 창이 전경일 때 그 창 사각형으로 가두고, 전경을 잃으면
-/// 풀고, 돌아오면 다시 가둔다(D-035: PyQt5 는 전환해도 풀지 않았다). 프로필의 탈출 키를 누르면 그 창의 가둠을 다음 적용까지
-/// 멈춘다.
+/// 풀고, 돌아오면 다시 가둔다(D-035: PyQt5 는 전환해도 풀지 않았다). 탈출 키나 풀기 단추를 누르면 그 창의 가둠을 다음
+/// 적용까지 멈춘다.
+///
+/// <b>갇히지 않게</b>: 손으로 키보드를 못 쓰는 사용자는 가둔 창 밖의 화면 키보드에 닿을 수 없다. 그래서 가둔 동안 창 안에 풀기
+/// 단추가 떠 있어야 하고, 단추 쪽이 "지금 누를 수 있다"(<see cref="ConfirmReleaseButton"/>)를 계속 알리지 않으면 스스로 푼다.
+/// 푸는 동작은 우리가 걸었다는 기록이 없어도 항상 실제로 푼다.
 /// </summary>
 public sealed class WindowGuard : IWindowGuard
 {
@@ -115,6 +125,9 @@ public sealed class WindowGuard : IWindowGuard
     /// <summary>응답하지 않는 창은 이만큼 쉬었다가 다시 묻는다(1초).</summary>
     private const int NotRespondingTicks = 3;
 
+    /// <summary>풀기 단추가 확인되지 않은 채 이만큼 지나면 가둠을 푼다(3초).</summary>
+    private const int MaxTicksWithoutButton = 12;
+
     private readonly IWindowOperations _windows;
     private readonly ICursorConfiner _cursor;
     private readonly Func<nint> _foreground;
@@ -123,10 +136,24 @@ public sealed class WindowGuard : IWindowGuard
     private readonly Dictionary<nint, Entry> _entries = new();
     private Timer? _timer;
     private nint _clippedBy;
+    private PixelRect? _clipSource;    // 가두려던 창 사각형
+    private PixelRect? _clipResult;    // Windows 가 실제로 건 사각형(화면 밖은 잘린다)
+    private PixelRect? _confinedArea;  // 그중 풀기 단추를 둘 수 있는, 보이는 부분
+    private int _ticksWithoutButton;
     private int _checkingLocks;
+    private readonly bool _requireReleaseButton;
+    private readonly Action<HotkeyCombination?> _watchEscape;
 
-    public WindowGuard(IWindowOperations windows, ICursorConfiner cursor, Func<nint> foreground, Func<int, bool> isKeyDown)
+    /// <param name="requireReleaseButton">풀기 단추가 확인될 때만 가둠을 유지한다. 앱은 항상 켠다.</param>
+    /// <param name="watchEscape">
+    /// 가둔 동안 지켜볼 탈출 키(풀면 null). 주기 검사는 그 순간 눌려 있는 키만 보므로 화면 키보드의 짧은 입력을 놓친다.
+    /// 감시 잠금 안에서 불리므로 기다리지 않고 바로 돌아와야 한다.
+    /// </param>
+    public WindowGuard(IWindowOperations windows, ICursorConfiner cursor, Func<nint> foreground, Func<int, bool> isKeyDown,
+        bool requireReleaseButton = false, Action<HotkeyCombination?>? watchEscape = null)
     {
+        _requireReleaseButton = requireReleaseButton;
+        _watchEscape = watchEscape ?? (_ => { });
         _windows = windows;
         _cursor = cursor;
         _foreground = foreground;
@@ -182,6 +209,7 @@ public sealed class WindowGuard : IWindowGuard
         {
             var windows = _entries.Where(e => e.Value.ProfileId == profileId).Select(e => e.Key).ToList();
             foreach (var window in windows) Remove(window);
+            ReleaseCursor();
             return windows.Count;
         }
     }
@@ -193,6 +221,34 @@ public sealed class WindowGuard : IWindowGuard
             _entries.Clear();
             ReleaseCursor();
         }
+    }
+
+    /// <summary>지금 가둔 창에서 풀기 단추를 둘 수 있는 영역(물리 픽셀). 가두지 않았으면 null.</summary>
+    public PixelRect? ConfinedArea
+    {
+        get { lock (_gate) return _clippedBy == 0 ? null : _confinedArea; }
+    }
+
+    /// <summary>풀기 단추가 떠 있고 지금 클릭을 받는다. 가둔 동안 계속 알려야 한다.</summary>
+    public void ConfirmReleaseButton()
+    {
+        lock (_gate) _ticksWithoutButton = 0;
+    }
+
+    /// <summary>사용자가 마우스 제한을 푼다(풀기 단추, 탈출 키). 그 창은 다음 적용까지 다시 가두지 않는다.</summary>
+    public void ReleaseMouse(GuardNoticeKind reason)
+    {
+        GuardNotice? notice = null;
+        lock (_gate)
+        {
+            if (_entries.TryGetValue(_clippedBy != 0 ? _clippedBy : _foreground(), out var entry) && entry is { Constrain: true, Escaped: false })
+            {
+                entry.Escaped = true;
+                notice = new GuardNotice(reason, entry.ProfileName);
+            }
+            ReleaseCursor();
+        }
+        if (notice is { } n) Notice?.Invoke(n);
     }
 
     /// <summary>한 번 검사한다. 잠금은 창마다, 가둠은 전경 창 하나에 대해.</summary>
@@ -303,15 +359,39 @@ public sealed class WindowGuard : IWindowGuard
         if (entry.Escape is { } escape && IsDown(escape))
         {
             entry.Escaped = true;
-            if (_clippedBy == foreground) ReleaseCursor();
+            ReleaseCursor();
             notices.Add(new GuardNotice(GuardNoticeKind.ConstraintEscaped, entry.ProfileName));
             return;
         }
 
-        if (_windows.IsMinimized(foreground) || _windows.GetRect(foreground) is not { } rect) return;
-        if (_clippedBy == foreground && _cursor.Current() == rect) return;   // 이미 이 사각형에 갇혀 있다
+        if (_requireReleaseButton && _clippedBy != 0 && ++_ticksWithoutButton > MaxTicksWithoutButton)
+        {
+            entry.Escaped = true;
+            ReleaseCursor();
+            notices.Add(new GuardNotice(GuardNoticeKind.ConstraintAutoReleased, entry.ProfileName));
+            return;
+        }
 
-        if (_cursor.Confine(rect)) _clippedBy = foreground;
+        if (_windows.IsMinimized(foreground) || _windows.GetRect(foreground) is not { } rect) return;
+        // 이미 이 창에 갇혀 있다. 화면 밖은 잘려서 걸리므로 창 사각형이 아니라 걸린 결과와 비교한다.
+        if (_clippedBy == foreground && _clipSource == rect && _cursor.Current() == _clipResult) return;
+
+        if (MouseLimitButton.VisibleArea(rect, _windows.GetMonitors()) is not { } visible || !MouseLimitButton.Fits(visible))
+        {
+            if (_clippedBy != 0) ReleaseCursor();   // 풀기 단추를 둘 자리가 없는 창은 가두지 않는다
+            return;
+        }
+        if (!_cursor.Confine(rect))
+        {
+            ReleaseCursor();
+            return;
+        }
+        if (_clippedBy != foreground) _ticksWithoutButton = 0;
+        _clippedBy = foreground;
+        _clipSource = rect;
+        _clipResult = _cursor.Current();
+        _confinedArea = visible;
+        _watchEscape(entry.Escape);
     }
 
     private bool IsDown(HotkeyCombination combination)
@@ -343,11 +423,13 @@ public sealed class WindowGuard : IWindowGuard
         if (_clippedBy == window) ReleaseCursor();
     }
 
+    /// <summary>우리가 걸었다는 기록과 상관없이 실제로 푼다 - 기록이 틀리면 사용자가 갇힌다.</summary>
     private void ReleaseCursor()
     {
-        if (_clippedBy == 0) return;
         _cursor.Release();
         _clippedBy = 0;
+        _clipSource = _clipResult = _confinedArea = null;
+        _watchEscape(null);
     }
 
     public void Dispose()

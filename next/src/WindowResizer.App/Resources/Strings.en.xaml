@@ -120,7 +120,7 @@
     <sys:String x:Key="Editor.LockPosition">Lock position</sys:String>
     <sys:String x:Key="Editor.LockPosition.Hint">Moves the window back when it is moved.</sys:String>
     <sys:String x:Key="Editor.MouseConstraint">Mouse limit</sys:String>
-    <sys:String x:Key="Editor.MouseConstraint.Hint">Keeps the mouse inside the window while it is in front.</sys:String>
+    <sys:String x:Key="Editor.MouseConstraint.Hint">Keeps the mouse inside the window while it is in front. One click on the "Release the mouse" button shown in the window, or the escape key (Esc by default), releases it.</sys:String>
     <sys:String x:Key="Editor.AlwaysOnTop">Always on top</sys:String>
     <sys:String x:Key="Editor.Error.NameEmpty">Enter a name</sys:String>
     <sys:String x:Key="Editor.Error.NameTaken">A profile with this name already exists</sys:String>
@@ -422,6 +422,10 @@
     <sys:String x:Key="Status.OffScreen">The saved place is outside the connected screens, so the window was not moved. Check the monitor or save the place again</sys:String>
     <sys:String x:Key="Status.NotResponding">A window that is not responding was left alone. Apply again once its program responds</sys:String>
     <sys:String x:Key="Status.ConstraintEscaped">Profile '{0}': mouse confinement released with the escape key. Applying the profile again confines it again</sys:String>
+    <sys:String x:Key="Status.ConstraintReleased">Profile '{0}': mouse limit released. Applying the profile again puts it back</sys:String>
+    <sys:String x:Key="Status.ConstraintAutoReleased">Profile '{0}': the release button could not be clicked, so the mouse limit was released automatically. Applying the profile again puts it back</sys:String>
+    <sys:String x:Key="MouseLimit.Release">Release the mouse</sys:String>
+    <sys:String x:Key="MouseLimit.Release.Tip">One click lets the mouse leave the window</sys:String>
     <sys:String x:Key="Status.AutoApplyWatching">Watching for new windows: {0} profile(s)</sys:String>
     <sys:String x:Key="Status.AutoApplyOff">Stopped watching for new windows (no auto-apply profile)</sys:String>
     <sys:String x:Key="Status.AutoApplied">Applied profile '{0}' to the new window '{1}'</sys:String>

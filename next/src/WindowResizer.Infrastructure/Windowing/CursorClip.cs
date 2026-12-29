@@ -26,6 +26,9 @@ public static class CursorClip
     /// <summary>
     /// 사각형 안에 커서를 가둔다. 처음 호출될 때 프로세스 종료와 처리되지 않은 예외에서
     /// 제한을 푸는 안전장치를 건다. 강제 종료 대비로 표식 파일을 남긴다.
+    ///
+    /// 성공은 <c>ClipCursor</c> 의 반환값으로만 본다. 최대화한 창처럼 사각형이 화면 밖으로 나가면 Windows 가 잘라서 걸기 때문에
+    /// 걸린 사각형을 요청과 비교하면, 갇혀 있는데도 실패로 기록돼 아무도 풀지 않는다.
     /// </summary>
     public static bool Confine(PixelRect rect)
     {
@@ -33,7 +36,9 @@ public static class CursorClip
         WriteMarker();
         var r = new RECT { Left = rect.X, Top = rect.Y, Right = rect.Right, Bottom = rect.Bottom };
         using var _ = new DpiScope();
-        return ClipCursor(ref r) && Current() == rect;
+        if (ClipCursor(ref r)) return true;
+        DeleteMarker();
+        return false;
     }
 
     /// <summary>제한을 푼다. 풀린 뒤 커서 범위가 가상 화면 전체인지로 판정한다.</summary>

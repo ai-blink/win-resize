@@ -1,3 +1,4 @@
+using WindowResizer.Core.Hotkeys;
 using WindowResizer.Core.Profiles;
 using WindowResizer.Core.Windowing;
 
@@ -43,9 +44,16 @@ public sealed class WindowGuardTests
     {
         public PixelRect? Clip { get; private set; }
         public int Confines { get; private set; }
-        public PixelRect? Current() => Clip ?? new PixelRect(0, 0, 3840, 2160);
-        public bool Confine(PixelRect rect) { Clip = rect; Confines++; return true; }
-        public bool Release() { Clip = null; return true; }
+        public int Releases { get; private set; }
+
+        /// <summary>제한은 걸렸는데 실패했다고 답하는 경우.</summary>
+        public bool ReportsFailure { get; set; }
+        private static readonly PixelRect Screen = new(0, 0, 3840, 2160);
+        public PixelRect? Current() => Clip ?? Screen;
+
+        /// <summary>Windows 와 같이 화면 밖으로 나간 부분은 잘라서 건다.</summary>
+        public bool Confine(PixelRect rect) { Clip = ScreenVisibility.Intersect(rect, Screen); Confines++; return !ReportsFailure; }
+        public bool Release() { Clip = null; Releases++; return true; }
     }
 
     private sealed class Harness
@@ -57,9 +65,12 @@ public sealed class WindowGuardTests
         public List<GuardNotice> Notices { get; } = new();
         public WindowGuard Guard { get; }
 
-        public Harness()
+        /// <summary>지금 지켜보라고 한 탈출 키. 없으면 null.</summary>
+        public HotkeyCombination? Watched { get; private set; }
+
+        public Harness(bool requireReleaseButton = false)
         {
-            Guard = new WindowGuard(Windows, Cursor, () => Foreground, KeysDown.Contains);
+            Guard = new WindowGuard(Windows, Cursor, () => Foreground, KeysDown.Contains, requireReleaseButton, k => Watched = k);
             Guard.Notice += Notices.Add;
         }
     }
@@ -310,6 +321,140 @@ public sealed class WindowGuardTests
         h.Guard.Engage(1, "p", profile, Target);
         h.Guard.Tick();
         Assert.IsNotNull(h.Cursor.Clip, "다시 적용하면 가둔다");
+    }
+
+    [TestMethod]
+    public void A_window_that_reaches_past_the_screen_edge_is_confined_once_and_can_be_escaped()
+    {
+        var h = new Harness();
+        h.Windows.Rects[1] = new PixelRect(-8, -8, 3856, 2176);   // 최대화한 창은 테두리가 화면 밖으로 8px 나간다
+        h.Guard.Engage(1, "p", new Profile { Name = "c", MouseConstraint = true }, Target);
+        h.Foreground = 1;
+        for (var i = 0; i < 4; i++) h.Guard.Tick();
+        Assert.IsNotNull(h.Cursor.Clip);
+        Assert.AreEqual(1, h.Cursor.Confines, "잘린 사각형을 실패로 보고 매번 다시 걸면 안 된다");
+
+        h.KeysDown.Add(0x1B);
+        h.Guard.Tick();
+        Assert.IsNull(h.Cursor.Clip);
+    }
+
+    [TestMethod]
+    [DataRow("escape")]
+    [DataRow("shortcut")]
+    [DataRow("all")]
+    public void Every_way_out_really_releases_even_when_the_limit_was_recorded_as_failed(string way)
+    {
+        var h = new Harness();
+        h.Windows.Rects[1] = Target;
+        h.Cursor.ReportsFailure = true;
+        h.Guard.Engage(1, "p", new Profile { Name = "c", MouseConstraint = true }, Target);
+        h.Foreground = 1;
+        h.Guard.Tick();
+        h.Cursor.Confine(Target);   // 기록에는 없지만 실제로는 갇혀 있다
+
+        switch (way)
+        {
+            case "escape": h.KeysDown.Add(0x1B); h.Guard.Tick(); break;
+            case "shortcut": h.Guard.Release("p"); break;
+            default: h.Guard.ReleaseAll(); break;
+        }
+
+        Assert.IsNull(h.Cursor.Clip);
+    }
+
+    [TestMethod]
+    public void The_release_button_frees_the_mouse_with_one_click_until_the_next_apply()
+    {
+        var h = new Harness(requireReleaseButton: true);
+        h.Windows.Monitors = [new PixelRect(0, 0, 1920, 1080)];
+        h.Windows.Rects[1] = new PixelRect(-8, -8, 1936, 1096);
+        var profile = new Profile { Name = "c", MouseConstraint = true, ConstraintEscapeKey = "" };   // 탈출 키가 없는 프로필
+        h.Guard.Engage(1, "p", profile, Target);
+        h.Foreground = 1;
+        h.Guard.Tick();
+        Assert.AreEqual(new PixelRect(0, 0, 1920, 1080), h.Guard.ConfinedArea, "단추는 화면에 보이는 부분 안에 둔다");
+
+        h.Guard.ReleaseMouse(GuardNoticeKind.ConstraintReleased);
+
+        Assert.IsNull(h.Cursor.Clip);
+        Assert.IsNull(h.Guard.ConfinedArea);
+        Assert.AreEqual(GuardNoticeKind.ConstraintReleased, h.Notices.Single().Kind);
+        h.Guard.Tick();
+        Assert.IsNull(h.Cursor.Clip, "다음 적용까지 다시 가두지 않는다");
+        h.Foreground = 9;
+        h.Guard.Tick();
+        h.Foreground = 1;
+        h.Guard.Tick();
+        Assert.IsNull(h.Cursor.Clip, "다른 창에 갔다 와도 마찬가지다");
+
+        h.Guard.Engage(1, "p", profile, Target);
+        h.Guard.Tick();
+        Assert.IsNotNull(h.Cursor.Clip);
+    }
+
+    [TestMethod]
+    public void The_limit_does_not_outlive_a_release_button_that_cannot_be_clicked()
+    {
+        var h = new Harness(requireReleaseButton: true);
+        h.Windows.Rects[1] = Target;
+        h.Guard.Engage(1, "p", new Profile { Name = "c", MouseConstraint = true }, Target);
+        h.Foreground = 1;
+
+        for (var i = 0; i < 40; i++) { h.Guard.Tick(); h.Guard.ConfirmReleaseButton(); }
+        Assert.IsNotNull(h.Cursor.Clip, "단추가 떠 있는 동안은 유지한다");
+
+        for (var i = 0; i < 13; i++)
+        {
+            h.Windows.Rects[1] = Target with { X = 100 + i };   // 계속 움직이는 창이라고 봐주지 않는다
+            h.Guard.Tick();
+        }
+        Assert.IsNull(h.Cursor.Clip, "단추가 없으면 3초 뒤 스스로 푼다");
+        Assert.AreEqual(GuardNoticeKind.ConstraintAutoReleased, h.Notices.Single().Kind);
+    }
+
+    [TestMethod]
+    public void The_escape_key_is_watched_only_while_the_mouse_is_confined()
+    {
+        var h = new Harness();
+        h.Windows.Rects[1] = Target;
+        h.Guard.Engage(1, "p", new Profile { Name = "c", MouseConstraint = true, ConstraintEscapeKey = "Ctrl+Q" }, Target);
+        h.Foreground = 9;
+        h.Guard.Tick();
+        Assert.IsNull(h.Watched, "가두지 않을 때는 그 키를 다른 프로그램에서 뺏지 않는다");
+
+        h.Foreground = 1;
+        h.Guard.Tick();
+        Assert.AreEqual(HotkeyCombination.Parse("Ctrl+Q"), h.Watched);
+
+        h.Guard.ReleaseMouse(GuardNoticeKind.ConstraintEscaped);
+        Assert.IsNull(h.Watched);
+        Assert.IsNull(h.Cursor.Clip);
+    }
+
+    [TestMethod]
+    public void A_window_too_small_for_the_release_button_is_never_confined()
+    {
+        var h = new Harness();
+        h.Windows.Monitors = [new PixelRect(0, 0, 1920, 1080)];
+        h.Windows.Rects[1] = new PixelRect(1880, 100, 800, 600);   // 40px 만 화면에 걸쳐 있다
+        h.Guard.Engage(1, "p", new Profile { Name = "c", MouseConstraint = true }, Target);
+        h.Foreground = 1;
+
+        h.Guard.Tick();
+
+        Assert.IsNull(h.Cursor.Clip);
+    }
+
+    [TestMethod]
+    public void The_release_button_always_starts_inside_the_confined_area()
+    {
+        foreach (var area in new[] { new PixelRect(0, 0, 1920, 1080), new PixelRect(-1920, 40, 700, 90), new PixelRect(500, 500, 60, 60) })
+        {
+            var p = MouseLimitButton.Place(area, 260, 56);
+            var seen = ScreenVisibility.Intersect(new PixelRect(p.X, p.Y, 260, 56), area)!.Value;
+            Assert.IsTrue(seen.Width >= 44 && seen.Height >= 44, $"{area}: 누를 수 있는 부분 {seen.Width}x{seen.Height}");
+        }
     }
 
     [TestMethod]
