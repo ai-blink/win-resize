@@ -5,7 +5,7 @@
 win-manager is a Windows desktop application for finding application windows,
 moving or resizing them, and repeatedly applying saved window profiles.
 
-Current release: 0.02.0 (rewritten in WPF on .NET 10; the earlier PyQt5 app is v0.01.5)
+Current release: 0.02.1 (rewritten in WPF on .NET 10; the earlier PyQt5 app is v0.01.5)
 
 ## Features
 
@@ -29,7 +29,7 @@ Current release: 0.02.0 (rewritten in WPF on .NET 10; the earlier PyQt5 app is v
 - Stays in the system tray when the main window is closed, and starts only one copy per Windows
   session (a second start brings the first window forward).
 
-## Not in 0.02.0 yet
+## Not in 0.02.1 yet
 
 - The profile preview outline that PyQt5 showed for three seconds.
 - Chinese and Japanese labels in the app (Korean and English only; the documents are in four languages).

@@ -6,6 +6,28 @@ This file records notable user-visible changes in WindowResizer. English is the
 canonical source for release notes; the Korean, Simplified Chinese, and Japanese
 versions carry the same release facts.
 
+## 0.02.1 - Unreleased
+
+Fix release of the WPF app, shown as win-manager from this version. Details:
+[doc/releases/v0.02.1.md](../doc/releases/v0.02.1.md).
+
+### Highlights
+
+- Mouse limit: a large "Release the mouse" button is shown inside the window, one click releases the mouse, and
+  a short press of the escape key is no longer missed. If the button cannot be clicked for about three seconds
+  the mouse is released automatically. The mouse is really released every time, also for maximized windows.
+- Windows are no longer moved or locked to a monitor that is not connected; the status line says why.
+- A program that does not respond no longer freezes the app, and pressing a shortcut while shortcuts are being
+  registered no longer hangs it. Holding a shortcut runs it once.
+- Auto-apply no longer treats a window restored from minimized as a new window.
+- Overlay buttons are raised only when something covers them and give way to the on-screen keyboard and menus.
+  In dwell mode they also accept clicks from an external dwell program.
+- Picking a window on screen has a large Cancel button.
+- At any app scale (75% to 250%) windows stay inside the work area; when the content does not fit, thick scroll
+  bars appear. Buttons are no longer cut off in narrow windows.
+- Sidebar items change the page also when they are selected by a screen reader or automation.
+- The build output includes the license and the notices of the bundled .NET runtime.
+
 ## 0.02.0 - 2026-09-30
 
 First stable release of the WPF (.NET 10) app; it replaces the PyQt5 app (v0.01.5) as the distributed
