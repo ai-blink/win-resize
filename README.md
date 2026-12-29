@@ -1,8 +1,8 @@
-# WindowResizer
+# win-manager
 
 [English](README.md) | [한국어](README.ko.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-WindowResizer is a Windows desktop application for finding application windows,
+win-manager is a Windows desktop application for finding application windows,
 moving or resizing them, and repeatedly applying saved window profiles.
 
 Current release: 0.02.0 (rewritten in WPF on .NET 10; the earlier PyQt5 app is v0.01.5)
@@ -40,7 +40,7 @@ Current release: 0.02.0 (rewritten in WPF on .NET 10; the earlier PyQt5 app is v
   else has to be installed.
 
 Windows that run with administrator privileges cannot be controlled by a standard-privilege
-WindowResizer. Run WindowResizer at the same privilege level when necessary.
+win-manager. Run win-manager at the same privilege level when necessary.
 
 ## Run the release
 

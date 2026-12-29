@@ -3,7 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!-- 화면 문자열(한국어, 기본 언어 - D-017). 키 목록은 Strings.en.xaml 과 같아야 한다(테스트가 확인). -->
 
-    <sys:String x:Key="App.Title">WindowResizer</sys:String>
+    <sys:String x:Key="App.Title">win-manager</sys:String>
 
     <sys:String x:Key="Nav.Group.Work">작업</sys:String>
     <sys:String x:Key="Nav.Group.Tools">도구</sys:String>
@@ -342,9 +342,9 @@
     <sys:String x:Key="Log.Empty">기록이 없습니다</sys:String>
     <sys:String x:Key="Log.SaveTitle">로그 저장</sys:String>
     <sys:String x:Key="Log.FileFilter">텍스트 파일 (*.txt)|*.txt|모든 파일 (*.*)|*.*</sys:String>
-    <sys:String x:Key="Log.ExportTitle">WindowResizer 로그</sys:String>
+    <sys:String x:Key="Log.ExportTitle">win-manager 로그</sys:String>
     <sys:String x:Key="Log.Generated">생성 시각</sys:String>
-    <sys:String x:Key="Log.Started">WindowResizer {0} 시작</sys:String>
+    <sys:String x:Key="Log.Started">win-manager {0} 시작</sys:String>
     <sys:String x:Key="Status.LogCopied">보이는 로그를 클립보드에 복사했습니다</sys:String>
     <sys:String x:Key="Status.LogNothingToCopy">복사할 로그가 없습니다</sys:String>
     <sys:String x:Key="Status.LogNothingToExport">내보낼 로그가 없습니다</sys:String>

@@ -1,8 +1,8 @@
-# WindowResizer
+# win-manager
 
 [English](README.md) | [한국어](README.ko.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-WindowResizer 是一款 Windows 桌面应用，用于查找应用窗口、移动或调整其大小，并反复应用已保存的窗口配置文件。
+win-manager 是一款 Windows 桌面应用，用于查找应用窗口、移动或调整其大小，并反复应用已保存的窗口配置文件。
 
 当前版本：0.02.0（用 .NET 10 WPF 重写；此前的 PyQt5 应用为 v0.01.5）
 
@@ -29,7 +29,7 @@ WindowResizer 是一款 Windows 桌面应用，用于查找应用窗口、移动
 
 - Windows 10 或 Windows 11，64 位。发行版可执行文件自带 .NET 运行时，无需另外安装。
 
-以管理员权限运行的窗口无法被普通权限的 WindowResizer 控制。必要时请以相同权限级别运行 WindowResizer。
+以管理员权限运行的窗口无法被普通权限的 win-manager 控制。必要时请以相同权限级别运行 win-manager。
 
 ## 运行发行版
 

@@ -42,7 +42,7 @@ powershell -NoProfile -File next\tools\publish.ps1
 ## 권한 관련 참고
 
 관리자 권한으로 실행 중인 대상 창은 일반 권한 앱이 조작하지 못합니다. 그런 창에 프로필을 적용하거나 잠금을 걸어야
-하면 WindowResizer도 관리자 권한으로 실행하세요.
+하면 win-manager도 관리자 권한으로 실행하세요.
 
 ## 이전 PyQt5 앱
 

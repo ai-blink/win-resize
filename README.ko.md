@@ -1,8 +1,8 @@
-# WindowResizer
+# win-manager
 
 [English](README.md) | [한국어](README.ko.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-WindowResizer는 실행 중인 Windows 창을 찾고, 위치 또는 크기를 조절하며, 저장한 창
+win-manager는 실행 중인 Windows 창을 찾고, 위치 또는 크기를 조절하며, 저장한 창
 프로필을 반복 적용할 수 있는 Windows 데스크톱 애플리케이션입니다.
 
 현재 릴리스: 0.02.0 (.NET 10 WPF로 새로 작성, 이전 PyQt5 앱은 v0.01.5)
@@ -35,8 +35,8 @@ WindowResizer는 실행 중인 Windows 창을 찾고, 위치 또는 크기를 �
 - Windows 10 또는 Windows 11, 64비트. 릴리스 실행 파일에 .NET 런타임이 들어 있어 따로 설치할 것이
   없습니다.
 
-관리자 권한으로 실행 중인 대상 창은 일반 권한의 WindowResizer에서 조작하지 못합니다. 필요한 경우
-WindowResizer도 같은 권한 수준으로 실행하세요.
+관리자 권한으로 실행 중인 대상 창은 일반 권한의 win-manager에서 조작하지 못합니다. 필요한 경우
+win-manager도 같은 권한 수준으로 실행하세요.
 
 ## 릴리스 실행
 

@@ -92,7 +92,7 @@ public partial class OverlayButtonWindow : Window
         _profileName = profileName;
         _style = style;
         // 화면에는 안 보이지만(제목 줄 없음, 도구 창) 자동화와 접근성 도구가 이 버튼을 찾는 이름이다.
-        Title = "WindowResizer overlay: " + profileName;
+        Title = "win-manager overlay: " + profileName;
         System.Windows.Automation.AutomationProperties.SetName(this, Title);
         var dwellMode = style.ResolvedActivation(global.Activation == OverlayActivation.Dwell ? "dwell" : "click") == "dwell";
         var dwellMs = style.ResolvedDwellMs(global.DwellMs);

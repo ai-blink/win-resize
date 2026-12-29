@@ -53,7 +53,7 @@ public sealed class AboutViewModel : ObservableObject
 
     /// <summary>버그를 알릴 때 그대로 붙여 넣을 수 있는 여러 줄 본문.</summary>
     public string InfoText() => string.Join(Environment.NewLine,
-        $"WindowResizer {Info.Version}",
+        $"win-manager {Info.Version}",
         $"{_text("About.Runtime")}: {Info.Runtime}",
         $"{_text("About.Administrator")}: {AdministratorText}",
         $"{_text("About.Executable")}: {Info.ExecutablePath}",

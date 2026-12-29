@@ -31,7 +31,7 @@ public partial class OverlayToggleWindow : Window
     {
         _text = text;
         InitializeComponent();
-        Title = "WindowResizer overlay switch";
+        Title = "win-manager overlay switch";
         System.Windows.Automation.AutomationProperties.SetName(this, Title);
         CloseItem.Header = text("Overlay.Toggle.Close");
 

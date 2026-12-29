@@ -3,7 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!-- Screen strings (English). Keys must match Strings.ko.xaml (a test checks this). -->
 
-    <sys:String x:Key="App.Title">WindowResizer</sys:String>
+    <sys:String x:Key="App.Title">win-manager</sys:String>
 
     <sys:String x:Key="Nav.Group.Work">Work</sys:String>
     <sys:String x:Key="Nav.Group.Tools">Tools</sys:String>
@@ -149,7 +149,7 @@
     <!-- S4c: tray -->
     <sys:String x:Key="Tray.Open">Open window</sys:String>
     <sys:String x:Key="Tray.Exit">Exit program</sys:String>
-    <sys:String x:Key="Tray.HiddenNotice">WindowResizer keeps running in the system tray after the window closes. To quit, use Exit program in the tray menu or Ctrl+Q.</sys:String>
+    <sys:String x:Key="Tray.HiddenNotice">win-manager keeps running in the system tray after the window closes. To quit, use Exit program in the tray menu or Ctrl+Q.</sys:String>
 
     <!-- Overlay O2: page, menu, tray -->
     <sys:String x:Key="Menu.Overlay">Overlay</sys:String>
@@ -342,9 +342,9 @@
     <sys:String x:Key="Log.Empty">Nothing recorded</sys:String>
     <sys:String x:Key="Log.SaveTitle">Save log</sys:String>
     <sys:String x:Key="Log.FileFilter">Text files (*.txt)|*.txt|All files (*.*)|*.*</sys:String>
-    <sys:String x:Key="Log.ExportTitle">WindowResizer log</sys:String>
+    <sys:String x:Key="Log.ExportTitle">win-manager log</sys:String>
     <sys:String x:Key="Log.Generated">Generated</sys:String>
-    <sys:String x:Key="Log.Started">WindowResizer {0} started</sys:String>
+    <sys:String x:Key="Log.Started">win-manager {0} started</sys:String>
     <sys:String x:Key="Status.LogCopied">Copied the visible log to the clipboard</sys:String>
     <sys:String x:Key="Status.LogNothingToCopy">There is no log to copy</sys:String>
     <sys:String x:Key="Status.LogNothingToExport">There is no log to export</sys:String>

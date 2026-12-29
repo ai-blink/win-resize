@@ -266,7 +266,7 @@ public sealed class LogViewModelTests
 
         var text = main.About.InfoText();
 
-        StringAssert.StartsWith(text, "WindowResizer v0.02.0-preview.5");
+        StringAssert.StartsWith(text, "win-manager v0.02.0-preview.5");
         StringAssert.Contains(text, @"C:\app\profiles");
         StringAssert.Contains(text, @"HKCU\Software\WindowResizer\Next\Settings");
         Assert.AreEqual(@"HKCU\Software\WindowResizer\Next\Hotkeys", main.About.HotkeyKeyPath);
@@ -297,7 +297,7 @@ public sealed class LogViewModelTests
         main.About.CopySettingsKeyCommand.Execute(null);
 
         Assert.HasCount(2, dialogs.Copied);
-        StringAssert.Contains(dialogs.Copied[0], "WindowResizer v0.02.0-preview.5");
+        StringAssert.Contains(dialogs.Copied[0], "win-manager v0.02.0-preview.5");
         Assert.AreEqual(@"HKCU\Software\WindowResizer\Next\Settings", dialogs.Copied[1]);
     }
 
