@@ -36,6 +36,7 @@ powershell -NoProfile -File next\tools\publish.ps1
 ```
 
 마지막 명령은 자체 완결형 단일 파일 실행 파일을 `next\publish\win-x64\WindowResizer.App.exe`에 만듭니다.
+같은 폴더의 `LICENSE.txt`와 `licenses` 폴더(함께 들어가는 .NET 런타임의 라이선스와 제3자 고지)도 배포할 때 함께 전달하세요.
 `publish/`, `bin/`, `obj/`는 생성물이며 소스 제어에 포함하지 않습니다. 실행 중인 앱이 `bin/`을 잠그므로 빌드 전에
 앱을 종료하세요(트레이에 숨은 앱 포함).
 

@@ -28,4 +28,19 @@
     <ProjectReference Include="..\WindowResizer.Infrastructure\WindowResizer.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- 자체 완결형 배포에는 .NET 런타임이 들어간다. 우리 LICENSE 와, 실제로 넣은 런타임 꾸러미의 라이선스와 고지 원문을 exe 옆에 둔다.
+       원본이 없으면 배포가 실패한다. WindowsDesktop 꾸러미에는 제3자 고지 파일이 따로 없다. -->
+  <Target Name="CopyLicenses" AfterTargets="Publish" DependsOnTargets="ResolveFrameworkReferences" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <NoticePack Include="@(ResolvedRuntimePack)" Condition="'%(FrameworkName)' == 'Microsoft.NETCore.App' Or '%(FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <NetPack>@(NoticePack->WithMetadataValue('FrameworkName', 'Microsoft.NETCore.App')->'%(PackageDirectory)')</NetPack>
+      <DesktopPack>@(NoticePack->WithMetadataValue('FrameworkName', 'Microsoft.WindowsDesktop.App')->'%(PackageDirectory)')</DesktopPack>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\..\LICENSE" DestinationFiles="$(PublishDir)LICENSE.txt" />
+    <Copy SourceFiles="$(NetPack)\LICENSE.TXT;$(NetPack)\THIRD-PARTY-NOTICES.TXT;$(DesktopPack)\LICENSE"
+          DestinationFiles="$(PublishDir)licenses\Microsoft.NETCore.App.LICENSE.txt;$(PublishDir)licenses\Microsoft.NETCore.App.THIRD-PARTY-NOTICES.txt;$(PublishDir)licenses\Microsoft.WindowsDesktop.App.LICENSE.txt" />
+  </Target>
+
 </Project>

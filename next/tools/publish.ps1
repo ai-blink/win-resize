@@ -22,6 +22,13 @@ dotnet publish $project -c Release -r win-x64 --self-contained true `
     -o $Output
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 실패 ($LASTEXITCODE)" }
 
+# 라이선스와 고지가 빠진 채로 배포하지 않는다(복사는 csproj 의 CopyLicenses 가 한다).
+$license = Join-Path $Output 'LICENSE.txt'
+$notices = 'Microsoft.NETCore.App.LICENSE.txt', 'Microsoft.NETCore.App.THIRD-PARTY-NOTICES.txt', 'Microsoft.WindowsDesktop.App.LICENSE.txt' |
+    ForEach-Object { Join-Path $Output "licenses\$_" }
+foreach ($file in @($license) + $notices) { if (-not (Test-Path $file)) { throw "배포 산출물에 없다: $file" } }
+if ((Get-FileHash $license).Hash -ne (Get-FileHash (Join-Path $PSScriptRoot '..\..\LICENSE')).Hash) { throw 'LICENSE.txt 가 저장소의 LICENSE 와 다르다' }
+
 $exe = Join-Path $Output 'WindowResizer.App.exe'
 $item = Get-Item $exe
 '{0}  {1:N1} MB  version {2}' -f $item.FullName, ($item.Length / 1MB), $item.VersionInfo.ProductVersion
