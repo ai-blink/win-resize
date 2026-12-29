@@ -87,6 +87,9 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
     private Timer? _timer;
     private bool _running;
 
+    /// <summary>감시를 켤 때 창 목록을 읽지 못했다. 처음 읽히는 목록을 기준선으로 삼는다 - 비워 두면 열린 창이 전부 새 창이 된다.</summary>
+    private bool _baselinePending;
+
     /// <param name="apply">창 핸들, 프로필 ID, 프로필을 받아 적용하고 성공 여부를 돌려준다. 감시 스레드에서 불린다.</param>
     public AutoApplyMonitor(Func<IReadOnlyList<WindowSnapshot>> enumerate, Func<nint, string, Profile, bool> apply, Func<double>? now = null)
     {
@@ -136,6 +139,7 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
                 _running = true;
                 _known.Clear();
                 _pending.Clear();
+                _baselinePending = baseline is null;
                 foreach (var w in baseline ?? []) _known.Add(w.Handle);
             }
         }
@@ -149,13 +153,21 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
             if (!_running) return;
         }
 
-        var windows = SafeEnumerate().Where(AutoApplyPolicy.IsEligible).ToList();
+        if (SafeEnumerate() is not { } all) return;   // 못 읽었으면 아무 창도 사라진 것으로 보지 않는다
+        var windows = all.Where(AutoApplyPolicy.IsEligible).ToList();
         var due = new List<(WindowSnapshot Window, string Id, Profile Profile)>();
         lock (_gate)
         {
             if (!_running) return;
             var now = _now();
-            var present = windows.Select(w => w.Handle).ToHashSet();
+            // 아직 있는 창인지는 거르기 전 목록으로 본다. 최소화된 창을 사라진 것으로 치면 펼칠 때 새 창이 되어 자리를 덮어쓴다.
+            var present = all.Select(w => w.Handle).ToHashSet();
+            if (_baselinePending)
+            {
+                _baselinePending = false;
+                _known.UnionWith(present);
+                return;
+            }
             _known.RemoveWhere(h => !present.Contains(h));
             foreach (var gone in _pending.Keys.Where(h => !present.Contains(h)).ToList()) _pending.Remove(gone);
 
@@ -203,7 +215,8 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
         foreach (var result in results) Applied?.Invoke(result);
     }
 
-    private IReadOnlyList<WindowSnapshot> SafeEnumerate()
+    /// <summary>창 목록. 읽지 못했으면 null - 빈 목록과 구별한다.</summary>
+    private IReadOnlyList<WindowSnapshot>? SafeEnumerate()
     {
         try
         {
@@ -211,7 +224,7 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
         {
-            return [];   // 프로세스 정보를 못 읽는 순간의 예외로 감시가 죽지 않게. 다음 검사에 다시 본다
+            return null;   // 프로세스 정보를 못 읽는 순간의 예외로 감시가 죽지 않게. 다음 검사에 다시 본다
         }
     }
 

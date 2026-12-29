@@ -10,6 +10,7 @@ public sealed class AutoApplyMonitorTests
     {
         public List<WindowSnapshot> Windows { get; } = new();
         public double Now { get; set; } = 1000;
+        public bool EnumerationFails { get; set; }
         public List<(nint Handle, string Id)> Applies { get; } = new();
         public List<AutoApplyResult> Results { get; } = new();
         public Func<nint, string, bool> Succeeds { get; set; } = (_, _) => true;
@@ -17,7 +18,7 @@ public sealed class AutoApplyMonitorTests
 
         public Harness()
         {
-            Monitor = new AutoApplyMonitor(() => Windows.ToList(), (h, id, _) => { Applies.Add((h, id)); return Succeeds(h, id); }, () => Now);
+            Monitor = new AutoApplyMonitor(() => EnumerationFails ? throw new InvalidOperationException() : Windows.ToList(), (h, id, _) => { Applies.Add((h, id)); return Succeeds(h, id); }, () => Now);
             Monitor.Applied += Results.Add;
         }
 
@@ -67,6 +68,67 @@ public sealed class AutoApplyMonitorTests
 
         h.Advance(30);
         Assert.HasCount(1, h.Applies, "한 번 적용한 창은 사라질 때까지 다시 적용하지 않는다");
+    }
+
+    [TestMethod]
+    public void A_window_that_is_minimized_and_restored_is_not_a_new_window()
+    {
+        var h = new Harness();
+        h.Open(1, "Blender old");
+        h.Open(2, "Blender parked");
+        var parked = h.Windows[1];
+        h.Windows[1] = parked with { IsMinimized = true, Rect = new PixelRect(-32000, -32000, 160, 28) };
+        h.Monitor.SetProfiles([AutoProfile("b", "Blender", MatchingStrategy.TitleContains, "Blender")]);
+
+        // 감시를 켤 때 최소화돼 있던 창을 펼친다.
+        h.Advance(1);
+        h.Windows[1] = parked;
+        h.Advance(1);
+        h.Advance(5);
+        Assert.IsEmpty(h.Applies, "감시 전부터 있던 창은 펼쳐도 새 창이 아니다");
+
+        // 열려 있던 창을 최소화했다가 펼친다.
+        var open = h.Windows[0];
+        h.Windows[0] = open with { IsMinimized = true, Rect = new PixelRect(-32000, -32000, 160, 28) };
+        h.Advance(1);
+        h.Windows[0] = open;
+        h.Advance(1);
+        h.Advance(5);
+        Assert.IsEmpty(h.Applies, "최소화했다 펼친 창의 자리를 덮어쓰면 안 된다");
+    }
+
+    [TestMethod]
+    public void A_window_that_first_appears_minimized_is_applied_once_it_is_opened()
+    {
+        var h = new Harness();
+        h.Monitor.SetProfiles([AutoProfile("b", "Blender", MatchingStrategy.TitleContains, "Blender")]);
+        h.Open(5, "Blender");
+        var open = h.Windows[0];
+        h.Windows[0] = open with { IsMinimized = true };
+        h.Advance(1);
+        h.Advance(60);
+        Assert.IsEmpty(h.Applies);
+
+        h.Windows[0] = open;
+        h.Advance(1);
+        h.Advance(3);
+        Assert.HasCount(1, h.Applies);
+    }
+
+    [TestMethod]
+    public void A_failed_enumeration_does_not_turn_every_open_window_into_a_new_one()
+    {
+        var h = new Harness();
+        h.Open(1, "Blender old");
+        h.Monitor.SetProfiles([AutoProfile("b", "Blender", MatchingStrategy.TitleContains, "Blender")]);
+
+        h.EnumerationFails = true;
+        h.Advance(1);
+        h.EnumerationFails = false;
+        h.Advance(1);
+        h.Advance(5);
+
+        Assert.IsEmpty(h.Applies);
     }
 
     [TestMethod]
