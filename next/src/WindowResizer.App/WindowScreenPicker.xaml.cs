@@ -11,7 +11,7 @@ namespace WindowResizer.App;
 /// <summary>
 /// 화면에서 창 고르기(D-034): 화면 캡처 도구처럼 창 위로 마우스를 옮기면 그 창에 테두리가 붙고, 클릭하면 그 창을 고른다.
 /// 모니터 전체를 덮는 반투명 창이라 클릭이 아래 창으로 새지 않는다 - 고르는 것만으로 대상 창이 눌리거나 활성화되지 않는다.
-/// 이 앱의 창(메인 창, 속성 창, 버튼)과 최소화된 창은 고를 수 없다. Esc 나 오른쪽 클릭이 취소다.
+/// 이 앱의 창(메인 창, 속성 창, 버튼)과 최소화된 창은 고를 수 없다. 취소 단추, Esc, 오른쪽 클릭이 취소다.
 /// </summary>
 public partial class WindowScreenPicker : Window
 {
@@ -27,9 +27,17 @@ public partial class WindowScreenPicker : Window
         HelpText.Text = text("ScreenPicker.Help");
 
         SourceInitialized += (_, _) => Cover();
-        Loaded += (_, _) => { Activate(); Focus(); };
+        Loaded += (_, _) => { PlaceCancelButton(); Activate(); Focus(); };
+        CancelButton.Content = text("Common.Cancel");
+        // 단추가 왼쪽 클릭을 처리한 것으로 표시하므로 아래의 창 고르기로 넘어가지 않는다.
+        CancelButton.Click += (_, _) => DialogResult = false;
         MouseMove += (_, e) =>
         {
+            if (CancelButton.IsMouseOver)
+            {
+                Highlight(null);
+                return;
+            }
             var p = PointToScreen(e.GetPosition(this));
             Highlight(HitTest((int)Math.Round(p.X), (int)Math.Round(p.Y)));
         };
@@ -64,6 +72,17 @@ public partial class WindowScreenPicker : Window
         var right = monitors.Max(m => m.Bounds.X + m.Bounds.Width);
         var bottom = monitors.Max(m => m.Bounds.Y + m.Bounds.Height);
         windows.Move(new WindowInteropHelper(this).Handle, new PixelRect(left, top, right - left, bottom - top));
+    }
+
+    /// <summary>모니터 배치가 어떻든 보이는 자리: 주 모니터 작업 영역의 위쪽 가운데.</summary>
+    private void PlaceCancelButton()
+    {
+        var monitors = new Win32Windows().EnumerateMonitors();
+        if ((monitors.FirstOrDefault(m => m.IsPrimary) ?? monitors.FirstOrDefault()) is not { } monitor) return;
+        var left = PointFromScreen(new Point(monitor.WorkArea.X, monitor.WorkArea.Y));
+        var right = PointFromScreen(new Point(monitor.WorkArea.Right, monitor.WorkArea.Y));
+        Canvas.SetLeft(CancelButton, (left.X + right.X - CancelButton.ActualWidth) / 2);
+        Canvas.SetTop(CancelButton, left.Y + 24);
     }
 
     /// <summary>화면 좌표(물리 픽셀) 아래에서 제일 위에 보이는 고를 수 있는 창.</summary>

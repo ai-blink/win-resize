@@ -22,6 +22,18 @@ public sealed class WayOutWindowTests
         Assert.AreEqual(1, asked);
     });
 
+    [TestMethod]
+    public void The_screen_picker_has_a_large_cancel_button_that_takes_left_clicks() => WpfTestHost.Run(() =>
+    {
+        var picker = new WindowScreenPicker([], k => k);
+        var button = (Button)picker.FindName("CancelButton")!;
+
+        AssertLargeEnough(button);
+        Assert.AreEqual("Common.Cancel", button.Content);
+        for (DependencyObject? at = button; at is not null; at = LogicalTreeHelper.GetParent(at))
+            Assert.IsTrue(at is not UIElement { IsHitTestVisible: false }, "클릭을 받지 못하는 층 안에 있다");
+    });
+
     private static void AssertLargeEnough(Button button)
     {
         button.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
