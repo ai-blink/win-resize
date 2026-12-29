@@ -74,7 +74,8 @@ public partial class App : Application
                 .Select(w => new WindowSnapshot(w.Handle, w.Info, w.Rect, w.IsMinimized))
                 .ToList(),
             // 감시 스레드에서 불린다. 문서와 목록은 화면 스레드에서만 만진다 - 적용은 화면 스레드로 넘겨 결과를 받는다.
-            (window, id, _) => Dispatcher.Invoke(() => _viewModel?.ApplyAutomatically(window, id) ?? false));
+            (window, id, _) => Dispatcher.Invoke(() => _viewModel?.ApplyAutomatically(window, id) ?? false),
+            isResponding: windows.IsResponding);
         _guard = new WindowGuard(windows, new CursorClipConfiner(), CursorClipConfiner.Foreground, CursorClipConfiner.IsKeyDown);
 
         var viewModel = new MainViewModel(

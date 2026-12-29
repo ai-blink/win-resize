@@ -259,7 +259,7 @@ public sealed class MainViewModel : ObservableObject
 
         var counts = new List<(Profile Profile, int Applied)>();
         var failed = 0;
-        var offScreen = false;
+        var outcomes = new HashSet<ApplyOutcome>();
         foreach (var (id, profile) in _document.Profiles)
         {
             if (profile.WindowConfig is not { } config) continue;
@@ -274,7 +274,7 @@ public sealed class MainViewModel : ObservableObject
                     EngageGuard(window.Handle, id, profile, config);
                 }
                 else failed++;
-                offScreen |= outcome == ApplyOutcome.OffScreen;
+                outcomes.Add(outcome);
             }
             if (applied > 0) counts.Add((profile, applied));
         }
@@ -292,13 +292,18 @@ public sealed class MainViewModel : ObservableObject
             : failed == 0
                 ? string.Format(_text("Status.AppliedAll"), total)
                 : string.Format(_text("Status.AppliedAllWithFailures"), total, failed);
-        if (offScreen) message += ". " + _text("Status.OffScreen");
+        message += WhyNotApplied(outcomes);
 
         if (total > 0 && !Commit(() => counts.ForEach(c => c.Profile.RecordApplied(c.Applied, _now())),
                 () => SelectedProfile?.Id, clearsUndo: false)) return;
         if (failed > 0) Alert(message);
         else Status = message;
     }
+
+    /// <summary>사용자가 고칠 수 있는 실패 이유를 결과 문구 뒤에 붙인다. 없으면 빈 문자열.</summary>
+    private string WhyNotApplied(HashSet<ApplyOutcome> outcomes) =>
+        (outcomes.Contains(ApplyOutcome.OffScreen) ? ". " + _text("Status.OffScreen") : "")
+        + (outcomes.Contains(ApplyOutcome.NotResponding) ? ". " + _text("Status.NotResponding") : "");
 
     /// <summary>오버레이 전역 설정. 오버레이 페이지, 메뉴 막대, 트레이가 같은 객체를 본다.</summary>
     public OverlayViewModel Overlay { get; }
@@ -476,8 +481,7 @@ public sealed class MainViewModel : ObservableObject
         var outcome = _applier.Apply(hwnd, button.ToWindowConfiguration());
         if (outcome != ApplyOutcome.Applied)
         {
-            Alert(string.Format(_text("Status.OverlayApplyFailed"), title)
-                  + (outcome == ApplyOutcome.OffScreen ? ". " + _text("Status.OffScreen") : ""));
+            Alert(string.Format(_text("Status.OverlayApplyFailed"), title) + WhyNotApplied(new HashSet<ApplyOutcome> { outcome }));
             return false;
         }
 
@@ -662,11 +666,11 @@ public sealed class MainViewModel : ObservableObject
         }
 
         var applied = 0;
-        var offScreen = false;
+        var outcomes = new HashSet<ApplyOutcome>();
         foreach (var w in targets)
         {
             var outcome = _applier.Apply(w.Handle, config);
-            offScreen |= outcome == ApplyOutcome.OffScreen;
+            outcomes.Add(outcome);
             if (outcome != ApplyOutcome.Applied) continue;
             applied++;
             EngageGuard(w.Handle, row.Id, row.Profile, config);
@@ -678,7 +682,7 @@ public sealed class MainViewModel : ObservableObject
         var message = failed == 0
             ? string.Format(_text("Status.Applied"), row.Name, applied)
             : string.Format(_text("Status.AppliedWithFailures"), row.Name, applied, failed);
-        if (offScreen) message += ". " + _text("Status.OffScreen");
+        message += WhyNotApplied(outcomes);
 
         // 적용 횟수는 창은 이미 옮겼으니 저장 실패가 적용을 되돌리지 않는다. 실패만 알린다.
         // 적용 횟수는 위치를 바꾸지 않으므로 덮어쓰기 되돌리기를 지우지 않는다 - 덮어쓴 뒤 적용해 보고 되돌리는 흐름.

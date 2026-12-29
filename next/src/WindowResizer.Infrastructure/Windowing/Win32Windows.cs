@@ -27,6 +27,19 @@ public sealed class Win32Windows : IWindowOperations
 
     public bool IsMinimized(nint window) => IsIconic(window);
 
+    /// <summary>
+    /// 아무 일도 하지 않는 메시지를 보내 답이 오는지 본다. <c>IsHungAppWindow</c> 는 5초가 지나야 참이라 그것만으로는 막 멈춘
+    /// 창을 놓친다. 권한이 높은 창은 메시지를 막을 수 있는데, 그건 멈춘 것이 아니다.
+    /// </summary>
+    public bool IsResponding(nint window)
+    {
+        if (IsHungAppWindow(window)) return false;
+        if (SendMessageTimeoutW(window, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, RespondTimeoutMs, out _) != 0) return true;
+        return Marshal.GetLastPInvokeError() == ERROR_ACCESS_DENIED;
+    }
+
+    private const uint RespondTimeoutMs = 500;
+
     public PixelRect? GetRect(nint window)
     {
         using var _ = new DpiScope();
@@ -243,7 +256,8 @@ public sealed class Win32Windows : IWindowOperations
         if (hwnd == 0) return null;
 
         var wasTopmost = (GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
-        var succeeded = new Win32Windows().SetTopmost(hwnd, !wasTopmost);
+        var windows = new Win32Windows();
+        var succeeded = windows.IsResponding(hwnd) && windows.SetTopmost(hwnd, !wasTopmost);
         return (GetTitle(hwnd), !wasTopmost, succeeded);
     }
 

@@ -80,6 +80,7 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
     private readonly Func<IReadOnlyList<WindowSnapshot>> _enumerate;
     private readonly Func<nint, string, Profile, bool> _apply;
     private readonly Func<double> _now;
+    private readonly Func<nint, bool> _isResponding;
     private readonly object _gate = new();
     private readonly HashSet<nint> _known = new();
     private readonly Dictionary<nint, Pending> _pending = new();
@@ -91,11 +92,14 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
     private bool _baselinePending;
 
     /// <param name="apply">창 핸들, 프로필 ID, 프로필을 받아 적용하고 성공 여부를 돌려준다. 감시 스레드에서 불린다.</param>
-    public AutoApplyMonitor(Func<IReadOnlyList<WindowSnapshot>> enumerate, Func<nint, string, Profile, bool> apply, Func<double>? now = null)
+    /// <param name="isResponding">창의 프로그램이 지금 답하는가. 막 켜지는 중이라 답이 없으면 시도 횟수를 쓰지 않고 기다린다.</param>
+    public AutoApplyMonitor(Func<IReadOnlyList<WindowSnapshot>> enumerate, Func<nint, string, Profile, bool> apply, Func<double>? now = null,
+        Func<nint, bool>? isResponding = null)
     {
         _enumerate = enumerate;
         _apply = apply;
         _now = now ?? (() => Environment.TickCount64 / 1000.0);
+        _isResponding = isResponding ?? (_ => true);
     }
 
     public event Action<AutoApplyResult>? Applied;
@@ -195,6 +199,15 @@ public sealed class AutoApplyMonitor : IAutoApplyMonitor
         var results = new List<AutoApplyResult>();
         foreach (var (window, id, profile) in due)
         {
+            if (!_isResponding(window.Handle))
+            {
+                lock (_gate)
+                {
+                    // 큰 프로그램은 창을 띄운 뒤에도 한동안 답이 없다. 끝내 답이 없으면 아래 적용이 실패로 알린다.
+                    if (_pending.TryGetValue(window.Handle, out var waiting) && _now() - waiting.DetectedAt <= GiveUpSeconds) continue;
+                }
+            }
+
             var ok = _apply(window.Handle, id, profile);
             lock (_gate)
             {

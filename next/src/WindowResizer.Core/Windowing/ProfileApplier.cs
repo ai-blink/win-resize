@@ -12,6 +12,9 @@ public enum ApplyOutcome
 
     /// <summary>저장한 자리가 지금 연결된 화면 밖이다. 창은 건드리지 않았다.</summary>
     OffScreen,
+
+    /// <summary>창의 프로그램이 응답하지 않는다. 기다리면 이 앱도 멈추므로 건드리지 않았다.</summary>
+    NotResponding,
 }
 
 /// <summary>
@@ -34,6 +37,7 @@ public sealed class ProfileApplier(IWindowOperations windows)
         // 모니터를 뽑았거나 배치를 바꿔 저장한 자리가 안 보이는 곳이 됐으면, 창을 찾을 수 없게 만들지 말고 그대로 둔다.
         if (!ScreenVisibility.IsReachable(new PixelRect(config.X, config.Y, config.Width, config.Height), windows.GetMonitors()))
             return ApplyOutcome.OffScreen;
+        if (!windows.IsResponding(window)) return ApplyOutcome.NotResponding;
 
         if (!config.IsMaximized && windows.IsMaximized(window) && !windows.Restore(window))
             return ApplyOutcome.RestoreFailed;

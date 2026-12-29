@@ -11,6 +11,7 @@ public sealed class AutoApplyMonitorTests
         public List<WindowSnapshot> Windows { get; } = new();
         public double Now { get; set; } = 1000;
         public bool EnumerationFails { get; set; }
+        public HashSet<nint> Hung { get; } = new();
         public List<(nint Handle, string Id)> Applies { get; } = new();
         public List<AutoApplyResult> Results { get; } = new();
         public Func<nint, string, bool> Succeeds { get; set; } = (_, _) => true;
@@ -18,7 +19,7 @@ public sealed class AutoApplyMonitorTests
 
         public Harness()
         {
-            Monitor = new AutoApplyMonitor(() => EnumerationFails ? throw new InvalidOperationException() : Windows.ToList(), (h, id, _) => { Applies.Add((h, id)); return Succeeds(h, id); }, () => Now);
+            Monitor = new AutoApplyMonitor(() => EnumerationFails ? throw new InvalidOperationException() : Windows.ToList(), (h, id, _) => { Applies.Add((h, id)); return Succeeds(h, id); }, () => Now, h => !Hung.Contains(h));
             Monitor.Applied += Results.Add;
         }
 
@@ -113,6 +114,29 @@ public sealed class AutoApplyMonitorTests
         h.Advance(1);
         h.Advance(3);
         Assert.HasCount(1, h.Applies);
+    }
+
+    [TestMethod]
+    public void A_program_that_is_still_starting_is_waited_for_without_using_up_the_retries()
+    {
+        var h = new Harness();
+        h.Monitor.SetProfiles([AutoProfile("b", "Blender", MatchingStrategy.TitleContains, "Blender")]);
+        h.Open(5, "Blender");
+        h.Hung.Add(5);
+        for (var i = 0; i < 12; i++) h.Advance(1);
+        Assert.IsEmpty(h.Applies);
+
+        h.Hung.Clear();
+        h.Advance(1);
+        Assert.IsTrue(h.Results.Single().Success);
+
+        // 끝내 답이 없으면 실패로 알리고 그만둔다.
+        h.Open(6, "Blender stuck");
+        h.Hung.Add(6);
+        h.Succeeds = (_, _) => false;
+        for (var i = 0; i < 60; i++) h.Advance(1);
+        Assert.IsFalse(h.Results.Last().Success);
+        Assert.HasCount(2, h.Results);
     }
 
     [TestMethod]

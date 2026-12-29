@@ -112,6 +112,9 @@ public sealed class WindowGuard : IWindowGuard
     private const int BackoffAfterFailures = 8;
     private const int BackoffTicks = 20;
 
+    /// <summary>응답하지 않는 창은 이만큼 쉬었다가 다시 묻는다(1초).</summary>
+    private const int NotRespondingTicks = 3;
+
     private readonly IWindowOperations _windows;
     private readonly ICursorConfiner _cursor;
     private readonly Func<nint> _foreground;
@@ -120,6 +123,7 @@ public sealed class WindowGuard : IWindowGuard
     private readonly Dictionary<nint, Entry> _entries = new();
     private Timer? _timer;
     private nint _clippedBy;
+    private int _checkingLocks;
 
     public WindowGuard(IWindowOperations windows, ICursorConfiner cursor, Func<nint> foreground, Func<int, bool> isKeyDown)
     {
@@ -195,20 +199,34 @@ public sealed class WindowGuard : IWindowGuard
     public void Tick()
     {
         var notices = new List<GuardNotice>();
+        List<(nint Window, Entry Entry)> locked;
         lock (_gate)
         {
-            foreach (var (window, entry) in _entries.ToList())
-            {
-                if (!_windows.IsWindow(window))
-                {
-                    Remove(window);
-                    continue;
-                }
-                if (entry.LockTarget is not null) CheckLock(window, entry, notices);
-            }
+            foreach (var window in _entries.Keys.Where(w => !_windows.IsWindow(w)).ToList()) Remove(window);
             CheckConstraint(notices);
+            locked = _entries.Where(e => e.Value.LockTarget is not null).Select(e => (e.Key, e.Value)).ToList();
         }
         foreach (var notice in notices) Notice?.Invoke(notice);
+
+        // 창을 옮기는 호출은 그 창의 프로그램이 답할 때까지 돌아오지 않을 수 있다. 잠금 밖에서 하고, 앞 검사가 아직 묶여 있으면
+        // 건너뛴다 - 멈춘 창 하나가 마우스 제한 해제와 종료까지 막지 않게.
+        if (Interlocked.Exchange(ref _checkingLocks, 1) == 1) return;
+        try
+        {
+            notices.Clear();
+            foreach (var (window, entry) in locked) CheckLock(window, entry, notices);
+        }
+        finally
+        {
+            Volatile.Write(ref _checkingLocks, 0);
+        }
+        foreach (var notice in notices) Notice?.Invoke(notice);
+    }
+
+    /// <summary>검사하는 사이에 풀렸거나 다른 프로필로 바뀌지 않았는가.</summary>
+    private bool IsCurrent(nint window, Entry entry)
+    {
+        lock (_gate) return _entries.TryGetValue(window, out var now) && ReferenceEquals(now, entry);
     }
 
     private void CheckLock(nint window, Entry entry, List<GuardNotice> notices)
@@ -238,6 +256,13 @@ public sealed class WindowGuard : IWindowGuard
         }
         entry.OffScreenNotified = false;
 
+        if (!_windows.IsResponding(window))
+        {
+            entry.SkipTicks = NotRespondingTicks;
+            return;
+        }
+        if (!IsCurrent(window, entry)) return;
+
         _windows.Move(window, target);
         var after = _windows.GetRect(window);
         if (after is { } r && !WindowLockPolicy.NeedsRestore(target, r, entry.LockOptions))
@@ -253,7 +278,10 @@ public sealed class WindowGuard : IWindowGuard
         {
             entry.LockTarget = null;
             notices.Add(new GuardNotice(GuardNoticeKind.LockGaveUp, entry.ProfileName));
-            if (!entry.Constrain) Remove(window);
+            lock (_gate)
+            {
+                if (!entry.Constrain && IsCurrent(window, entry)) Remove(window);
+            }
         }
         else if (entry.ConsecutiveFailures >= BackoffAfterFailures)
         {

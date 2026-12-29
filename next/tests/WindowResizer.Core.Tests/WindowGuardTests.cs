@@ -15,6 +15,9 @@ public sealed class WindowGuardTests
         public int Moves { get; private set; }
         public IReadOnlyList<PixelRect> Monitors { get; set; } = [];
         public IReadOnlyList<PixelRect> GetMonitors() => Monitors;
+        public HashSet<nint> Hung { get; } = new();
+        public bool IsResponding(nint window) => !Hung.Contains(window);
+        public Action? DuringMove { get; set; }
 
         public bool IsWindow(nint window) => Rects.ContainsKey(window);
         public bool IsMaximized(nint window) => Maximized.Contains(window);
@@ -29,6 +32,7 @@ public sealed class WindowGuardTests
         public bool Move(nint window, PixelRect rect)
         {
             Moves++;
+            DuringMove?.Invoke();
             if (Refusing.Contains(window)) return false;
             Rects[window] = rect;
             return true;
@@ -159,6 +163,63 @@ public sealed class WindowGuardTests
         h.Windows.Monitors = [first, second];
         h.Guard.Tick();
         Assert.AreEqual(place, h.Windows.Rects[1], "모니터가 돌아오면 잠금이 이어진다");
+    }
+
+    [TestMethod]
+    public void A_window_that_stops_responding_is_not_moved_and_does_not_use_up_the_attempts()
+    {
+        var h = new Harness();
+        h.Windows.Rects[1] = Target;
+        h.Guard.Engage(1, "p", Locked(p => p.AutoRestore = new AutoRestore { MaxAttempts = 3 }), Target);
+        h.Windows.Rects[1] = Target with { X = 900 };
+        h.Windows.Hung.Add(1);
+
+        for (var i = 0; i < 40; i++) h.Guard.Tick();
+        Assert.AreEqual(0, h.Windows.Moves);
+        Assert.IsEmpty(h.Notices);
+
+        h.Windows.Hung.Clear();
+        for (var i = 0; i < 10; i++) h.Guard.Tick();
+        Assert.AreEqual(Target, h.Windows.Rects[1], "다시 응답하면 되돌린다");
+    }
+
+    [TestMethod]
+    public void A_move_that_hangs_blocks_neither_releasing_nor_the_mouse_limit()
+    {
+        var h = new Harness();
+        using var moving = new ManualResetEventSlim();
+        using var unblock = new ManualResetEventSlim();
+        h.Windows.Rects[1] = Target;
+        h.Windows.Rects[2] = Target;
+        h.Guard.Engage(1, "locked", Locked(), Target);
+        h.Guard.Engage(2, "confined", new Profile { Name = "c", MouseConstraint = true }, Target);
+        h.Foreground = 2;
+        h.Guard.Tick();
+        Assert.IsNotNull(h.Cursor.Clip);
+
+        h.Windows.Rects[1] = Target with { X = 900 };
+        h.Windows.DuringMove = () => { moving.Set(); unblock.Wait(TimeSpan.FromSeconds(10)); };
+        var stuck = new Thread(h.Guard.Tick) { IsBackground = true };
+        stuck.Start();
+        Assert.IsTrue(moving.Wait(TimeSpan.FromSeconds(5)));
+        try
+        {
+            var others = new Thread(() =>
+            {
+                h.KeysDown.Add(0x1B);
+                h.Guard.Tick();
+                h.Guard.Release("locked");
+            }) { IsBackground = true };
+            others.Start();
+            Assert.IsTrue(others.Join(TimeSpan.FromSeconds(2)), "멈춘 창 하나가 감시 전체를 세웠다");
+            Assert.IsNull(h.Cursor.Clip, "창 하나가 멈춰도 탈출 키는 듣는다");
+            Assert.AreEqual(1, h.Windows.Moves, "멈춘 창에 호출을 더 쌓지 않는다");
+        }
+        finally
+        {
+            unblock.Set();
+            stuck.Join(TimeSpan.FromSeconds(5));
+        }
     }
 
     [TestMethod]

@@ -420,6 +420,7 @@
     <sys:String x:Key="Status.LockGaveUp">Profile '{0}': could not put the window back, so the lock was given up (it may be an administrator window)</sys:String>
     <sys:String x:Key="Status.LockOffScreen">Profile '{0}': the locked place is outside the connected screens, so the window was left alone. The lock resumes when the monitor is back</sys:String>
     <sys:String x:Key="Status.OffScreen">The saved place is outside the connected screens, so the window was not moved. Check the monitor or save the place again</sys:String>
+    <sys:String x:Key="Status.NotResponding">A window that is not responding was left alone. Apply again once its program responds</sys:String>
     <sys:String x:Key="Status.ConstraintEscaped">Profile '{0}': mouse confinement released with the escape key. Applying the profile again confines it again</sys:String>
     <sys:String x:Key="Status.AutoApplyWatching">Watching for new windows: {0} profile(s)</sys:String>
     <sys:String x:Key="Status.AutoApplyOff">Stopped watching for new windows (no auto-apply profile)</sys:String>

@@ -83,6 +83,15 @@ public sealed class ProfileApplierTests
     }
 
     [TestMethod]
+    public void A_window_that_does_not_respond_is_left_alone()
+    {
+        var windows = new RecordingWindows { Maximized = true, Responding = false };
+
+        Assert.AreEqual(ApplyOutcome.NotResponding, new ProfileApplier(windows).Apply(Target, Config(0, 0, 800, 600)));
+        Assert.IsEmpty(windows.Calls, "멈춘 창에 동기 호출을 하면 앱도 멈춘다");
+    }
+
+    [TestMethod]
     public void Places_that_hang_over_the_edge_are_still_applied()
     {
         IReadOnlyList<PixelRect> one = [new PixelRect(0, 0, 1920, 1080)];
@@ -105,6 +114,8 @@ public sealed class ProfileApplierTests
         public bool RestoreSucceeds { get; set; } = true;
         public IReadOnlyList<PixelRect> Monitors { get; set; } = [];
         public IReadOnlyList<PixelRect> GetMonitors() => Monitors;
+        public bool Responding { get; set; } = true;
+        public bool IsResponding(nint window) => Responding;
 
         public bool IsWindow(nint window) => Exists;
         public bool IsMaximized(nint window) => Maximized;

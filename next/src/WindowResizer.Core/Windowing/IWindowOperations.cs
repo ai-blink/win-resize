@@ -37,6 +37,11 @@ public interface IWindowOperations
     bool Move(nint window, PixelRect rect);
     bool SetTopmost(nint window, bool topmost);
 
+    /// <summary>
+    /// 창의 프로그램이 지금 메시지에 답하는가. 멈춘 창을 옮기거나 상태를 바꾸면 부른 쪽도 함께 멈추므로 먼저 묻는다.
+    /// </summary>
+    bool IsResponding(nint window) => true;
+
     /// <summary>지금 연결된 모니터들의 전체 영역. 읽지 못했으면 비어 있다.</summary>
     IReadOnlyList<PixelRect> GetMonitors() => [];
 }
