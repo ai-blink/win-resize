@@ -5,7 +5,7 @@
 本文记录 WindowResizer 面向用户的重要变更。英文为发布说明的权威来源；韩语、简体
 中文和日语版本包含相同的发布事实。
 
-## 0.02.1 - Unreleased
+## 0.02.1 - 2026-12-30
 
 WPF 应用的修复版本，从本版本起界面显示为 win-manager。详情：
 [doc/releases/v0.02.1.zh-CN.md](../doc/releases/v0.02.1.zh-CN.md)。

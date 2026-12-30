@@ -6,7 +6,7 @@ This file records notable user-visible changes in WindowResizer. English is the
 canonical source for release notes; the Korean, Simplified Chinese, and Japanese
 versions carry the same release facts.
 
-## 0.02.1 - Unreleased
+## 0.02.1 - 2026-12-30
 
 Fix release of the WPF app, shown as win-manager from this version. Details:
 [doc/releases/v0.02.1.md](../doc/releases/v0.02.1.md).
